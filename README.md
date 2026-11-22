@@ -1,8 +1,8 @@
 # 🐾 Veteriner Kliniği Randevu ve Hasta Takip Sistemi
 
-* **Öğrenci Numarası / Adı Soyadı:** [Öğrenci Numaran] - [Adın Soyadın]
-* **Ders Grubu:** [Örn: 1A / 2B]
-* **GitHub Deposu:** [https://github.com/kullaniciadin/proje-adin](https://github.com/kullaniciadin/proje-adin)
+* **Öğrenci Numarası / Adı Soyadı:** B231210071 - Oğuzhan Öztürk
+* **Ders Grubu:** 1B
+* **GitHub Deposu:** https://https://github.com/oguzhanOzturk000/Vet-Clinic
 
 ---
 
@@ -56,4 +56,4 @@ Sistem; veteriner kliniklerinin sunduğu hizmetleri, veteriner hekimlerin uzmanl
 ## 🚀 Kurulum ve Çalıştırma
 1. Depoyu klonlayın:
    ```bash
-   git clone [https://github.com/kullaniciadin/proje-adin.git](https://github.com/kullaniciadin/proje-adin.git)
+   git clone https://https://github.com/oguzhanOzturk000/Vet-Clinic
