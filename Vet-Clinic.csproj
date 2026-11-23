@@ -1,0 +1,11 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Vet_Clinic</RootNamespace>
+    <UserSecretsId>b332848c-2601-45c9-9a48-d34d5d76dc11</UserSecretsId>
+  </PropertyGroup>
+
+</Project>

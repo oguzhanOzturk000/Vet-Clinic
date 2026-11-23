@@ -2,7 +2,7 @@
 
 * **Öğrenci Numarası / Adı Soyadı:** B231210071 - Oğuzhan Öztürk
 * **Ders Grubu:** 1B
-* **GitHub Deposu:** https://https://github.com/oguzhanOzturk000/Vet-Clinic
+* **GitHub Deposu:** https://github.com/oguzhanOzturk000/Vet-Clinic
 
 ---
 
@@ -56,4 +56,4 @@ Sistem; veteriner kliniklerinin sunduğu hizmetleri, veteriner hekimlerin uzmanl
 ## 🚀 Kurulum ve Çalıştırma
 1. Depoyu klonlayın:
    ```bash
-   git clone https://https://github.com/oguzhanOzturk000/Vet-Clinic
+   git clone https://github.com/oguzhanOzturk000/Vet-Clinic
