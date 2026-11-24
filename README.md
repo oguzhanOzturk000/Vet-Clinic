@@ -34,7 +34,57 @@ Sistem; veteriner kliniklerinin sunduğu hizmetleri, veteriner hekimlerin uzmanl
 ---
 
 ## 🗄️ Veritabanı Modeli (ER Diyagramı)
-*(Proje geliştirme sürecinde oluşturulan ER diyagramı ve tablo ilişkileri buraya eklenecektir.)*
+```mermaid
+erDiagram
+    Hizmet ||--o{ Randevu : "içerir"
+    Veteriner ||--o{ Randevu : "bakar"
+    EvcilHayvan ||--o{ Randevu : "alır"
+    EvcilHayvan ||--o{ AsiKaydi : "sahiptir"
+    Veteriner }o--o{ Hizmet : "verebilir"
+
+    Hizmet {
+        int Id PK
+        string Ad
+        string Aciklama
+        int SureDakika
+        decimal Ucret
+    }
+    Veteriner {
+        int Id PK
+        string AdSoyad
+        string UzmanlikAlani
+        time MesaiBaslangic
+        time MesaiBitis
+        string KullaniciId
+    }
+    EvcilHayvan {
+        int Id PK
+        string Ad
+        string Tur
+        string Irk
+        date DogumTarihi
+        decimal Kilo
+        string FotografYolu
+        string SahipId
+    }
+    AsiKaydi {
+        int Id PK
+        string AsiAdi
+        date YapildigiTarih
+        date SonrakiDozTarihi
+        int EvcilHayvanId FK
+    }
+    Randevu {
+        int Id PK
+        datetime RandevuTarihi
+        int SureDakika
+        decimal Ucret
+        int Durum
+        string MuayeneNotu
+        int EvcilHayvanId FK
+        int VeterinerId FK
+        int HizmetId FK
+    }```
 
 ---
 
