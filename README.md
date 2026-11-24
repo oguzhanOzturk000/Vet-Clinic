@@ -84,9 +84,8 @@ erDiagram
         int EvcilHayvanId FK
         int VeterinerId FK
         int HizmetId FK
-    }```
-
----
+    }
+```
 
 ## 🔌 REST API Uç Noktaları
 *(Proje geliştirme sürecinde eklenen API endpoint'leri ve örnek JSON istek/yanıt çıktıları buraya eklenecektir.)*
