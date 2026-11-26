@@ -1,0 +1,53 @@
+@model EvcilHayvanFormVM
+
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+<div class="mb-3">
+    <label asp-for="Ad" class="form-label"></label>
+    <input asp-for="Ad" class="form-control" placeholder="Örn: Pamuk, Karabaş" />
+    <span asp-validation-for="Ad" class="text-danger"></span>
+</div>
+
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label asp-for="Tur" class="form-label"></label>
+        <input asp-for="Tur" class="form-control" placeholder="Örn: Kedi, Köpek, Kuş" />
+        <span asp-validation-for="Tur" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6 mb-3">
+        <label asp-for="Irk" class="form-label"></label>
+        <input asp-for="Irk" class="form-control" placeholder="Örn: Tekir, Golden Retriever" />
+        <span asp-validation-for="Irk" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label asp-for="DogumTarihi" class="form-label"></label>
+        <input asp-for="DogumTarihi" class="form-control" type="date" />
+        <span asp-validation-for="DogumTarihi" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6 mb-3">
+        <label asp-for="Kilo" class="form-label"></label>
+        <input asp-for="Kilo" class="form-control" type="number" step="0.01" min="0.1" max="200" />
+        <span asp-validation-for="Kilo" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Fotograf" class="form-label"></label>
+    <input asp-for="Fotograf" class="form-control" type="file" accept=".jpg,.jpeg,.png,.webp" />
+    <span asp-validation-for="Fotograf" class="text-danger"></span>
+    <div class="form-text">İzin verilen formatlar: .jpg, .jpeg, .png, .webp (Maks. 2 MB)</div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.MevcutFotografYolu))
+    {
+        <div class="mt-2">
+            <small class="text-muted d-block mb-1">Mevcut Fotoğraf:</small>
+            <img src="@Model.MevcutFotografYolu" alt="Mevcut fotoğraf"
+                 class="rounded border" style="max-height: 120px;" />
+        </div>
+    }
+</div>

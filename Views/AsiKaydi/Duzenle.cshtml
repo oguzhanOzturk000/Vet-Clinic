@@ -1,0 +1,24 @@
+@model AsiKaydiFormVM
+@{
+    ViewData["Title"] = "Aşı Kaydı Düzenle";
+}
+
+<h2 class="mb-3">Aşı Kaydı Düzenle</h2>
+
+<div class="row">
+    <div class="col-md-7">
+        <form asp-action="Duzenle" asp-route-id="@Model.Id" method="post">
+            <input type="hidden" asp-for="Id" />
+            <partial name="_AsiKaydiForm" model="Model" />
+
+            <div class="mt-3">
+                <button type="submit" class="btn btn-primary">Güncelle</button>
+                <a asp-controller="EvcilHayvan" asp-action="Detay" asp-route-id="@Model.EvcilHayvanId" class="btn btn-secondary">İptal</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,228 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Vet_Clinic.Data;
+using Vet_Clinic.Models;
+using Vet_Clinic.ViewModels;
+
+namespace Vet_Clinic.Controllers;
+
+public class EvcilHayvanController : Controller
+{
+    private readonly AppDbContext _context;
+    private readonly IWebHostEnvironment _env;
+    private static readonly string[] IzinliUzantilar = [".jpg", ".jpeg", ".png", ".webp"];
+
+    public EvcilHayvanController(AppDbContext context, IWebHostEnvironment env)
+    {
+        _context = context;
+        _env = env;
+    }
+
+    // READ: Tüm evcil hayvanları listele
+    public async Task<IActionResult> Index()
+    {
+        var hayvanlar = await _context.EvcilHayvanlar
+            .Include(e => e.AsiKayitlari)
+            .AsNoTracking()
+            .OrderBy(e => e.Ad)
+            .ToListAsync();
+
+        return View(hayvanlar);
+    }
+
+    // READ (Detay + Aşı Geçmişi)
+    public async Task<IActionResult> Detay(int id)
+    {
+        var hayvan = await _context.EvcilHayvanlar
+            .Include(e => e.AsiKayitlari.OrderByDescending(a => a.YapildigiTarih))
+            .AsNoTracking()
+            .FirstOrDefaultAsync(e => e.Id == id);
+
+        if (hayvan is null)
+        {
+            return NotFound();
+        }
+
+        return View(hayvan);
+    }
+
+    // CREATE (GET)
+    [HttpGet]
+    public IActionResult Ekle()
+    {
+        return View(new EvcilHayvanFormVM());
+    }
+
+    // CREATE (POST)
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Ekle(EvcilHayvanFormVM girdi)
+    {
+        FotografDogrula(girdi.Fotograf);
+
+        if (!ModelState.IsValid)
+        {
+            return View(girdi);
+        }
+
+        var fotografYolu = await FotografKaydetAsync(girdi.Fotograf);
+
+        var yeniHayvan = new EvcilHayvan
+        {
+            Ad = girdi.Ad.Trim(),
+            Tur = girdi.Tur.Trim(),
+            Irk = girdi.Irk?.Trim(),
+            DogumTarihi = girdi.DogumTarihi,
+            Kilo = girdi.Kilo!.Value,
+            FotografYolu = fotografYolu,
+            SahipId = "demo-uye" // Faz 4'te Identity User Id ile değiştirilecek
+        };
+
+        _context.EvcilHayvanlar.Add(yeniHayvan);
+        await _context.SaveChangesAsync();
+
+        TempData["Basari"] = $"'{yeniHayvan.Ad}' başarıyla kaydedildi.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    // UPDATE (GET)
+    [HttpGet]
+    public async Task<IActionResult> Duzenle(int id)
+    {
+        var hayvan = await _context.EvcilHayvanlar.FindAsync(id);
+        if (hayvan is null)
+        {
+            return NotFound();
+        }
+
+        var vm = new EvcilHayvanFormVM
+        {
+            Id = hayvan.Id,
+            Ad = hayvan.Ad,
+            Tur = hayvan.Tur,
+            Irk = hayvan.Irk,
+            DogumTarihi = hayvan.DogumTarihi,
+            Kilo = hayvan.Kilo,
+            MevcutFotografYolu = hayvan.FotografYolu
+        };
+
+        return View(vm);
+    }
+
+    // UPDATE (POST)
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Duzenle(int id, EvcilHayvanFormVM girdi)
+    {
+        if (id != girdi.Id)
+        {
+            return BadRequest();
+        }
+
+        var hayvan = await _context.EvcilHayvanlar.FindAsync(id);
+        if (hayvan is null)
+        {
+            return NotFound();
+        }
+
+        FotografDogrula(girdi.Fotograf);
+
+        if (!ModelState.IsValid)
+        {
+            girdi.MevcutFotografYolu = hayvan.FotografYolu;
+            return View(girdi);
+        }
+
+        if (girdi.Fotograf is not null && girdi.Fotograf.Length > 0)
+        {
+            EskiFotografiSil(hayvan.FotografYolu);
+            hayvan.FotografYolu = await FotografKaydetAsync(girdi.Fotograf);
+        }
+
+        hayvan.Ad = girdi.Ad.Trim();
+        hayvan.Tur = girdi.Tur.Trim();
+        hayvan.Irk = girdi.Irk?.Trim();
+        hayvan.DogumTarihi = girdi.DogumTarihi;
+        hayvan.Kilo = girdi.Kilo!.Value;
+
+        await _context.SaveChangesAsync();
+
+        TempData["Basari"] = $"'{hayvan.Ad}' bilgileri güncellendi.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    // DELETE (POST)
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Sil(int id)
+    {
+        var hayvan = await _context.EvcilHayvanlar.FindAsync(id);
+        if (hayvan is null)
+        {
+            return NotFound();
+        }
+
+        EskiFotografiSil(hayvan.FotografYolu);
+
+        _context.EvcilHayvanlar.Remove(hayvan);
+        await _context.SaveChangesAsync();
+
+        TempData["Basari"] = $"'{hayvan.Ad}' ve bağlı kayıtları silindi.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    private void FotografDogrula(IFormFile? dosya)
+    {
+        if (dosya is null || dosya.Length == 0)
+        {
+            return;
+        }
+
+        var uzanti = Path.GetExtension(dosya.FileName).ToLowerInvariant();
+        if (!IzinliUzantilar.Contains(uzanti))
+        {
+            ModelState.AddModelError(nameof(EvcilHayvanFormVM.Fotograf),
+                "Sadece .jpg, .jpeg, .png veya .webp formatında fotoğraf yükleyebilirsiniz.");
+        }
+
+        if (dosya.Length > 2 * 1024 * 1024)
+        {
+            ModelState.AddModelError(nameof(EvcilHayvanFormVM.Fotograf),
+                "Fotoğraf boyutu en fazla 2 MB olabilir.");
+        }
+    }
+
+    private async Task<string?> FotografKaydetAsync(IFormFile? dosya)
+    {
+        if (dosya is null || dosya.Length == 0)
+        {
+            return null;
+        }
+
+        var klasor = Path.Combine(_env.WebRootPath, "uploads", "hayvanlar");
+        Directory.CreateDirectory(klasor);
+
+        var uzanti = Path.GetExtension(dosya.FileName).ToLowerInvariant();
+        var dosyaAdi = $"{Guid.NewGuid():N}{uzanti}";
+        var tamYol = Path.Combine(klasor, dosyaAdi);
+
+        await using var akis = new FileStream(tamYol, FileMode.Create);
+        await dosya.CopyToAsync(akis);
+
+        return $"/uploads/hayvanlar/{dosyaAdi}";
+    }
+
+    private void EskiFotografiSil(string? goreliYol)
+    {
+        if (string.IsNullOrWhiteSpace(goreliYol))
+        {
+            return;
+        }
+
+        var tamYol = Path.Combine(_env.WebRootPath, goreliYol.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
+        if (System.IO.File.Exists(tamYol))
+        {
+            System.IO.File.Delete(tamYol);
+        }
+    }
+}

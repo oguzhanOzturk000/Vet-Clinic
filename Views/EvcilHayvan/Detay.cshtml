@@ -1,0 +1,108 @@
+@model EvcilHayvan
+@{
+    ViewData["Title"] = $"{Model.Ad} - Detay";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>@Model.Ad — Hasta Kartı</h2>
+    <div>
+        <a asp-action="Duzenle" asp-route-id="@Model.Id" class="btn btn-warning me-1">Bilgileri Düzenle</a>
+        <a asp-action="Index" class="btn btn-secondary">Listeye Dön</a>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body row align-items-center">
+        <div class="col-md-3 text-center mb-3 mb-md-0">
+            @if (!string.IsNullOrWhiteSpace(Model.FotografYolu))
+            {
+                <img src="@Model.FotografYolu" alt="@Model.Ad"
+                     class="img-fluid rounded shadow-sm" style="max-height: 200px;" />
+            }
+            else
+            {
+                <div class="border rounded bg-light p-4 text-muted">Fotoğraf Eklenmemiş</div>
+            }
+        </div>
+        <div class="col-md-9">
+            <dl class="row mb-0">
+                <dt class="col-sm-3">Ad</dt>
+                <dd class="col-sm-9">@Model.Ad</dd>
+
+                <dt class="col-sm-3">Tür</dt>
+                <dd class="col-sm-9">@Model.Tur</dd>
+
+                <dt class="col-sm-3">Irk</dt>
+                <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.Irk) ? "-" : Model.Irk)</dd>
+
+                <dt class="col-sm-3">Doğum Tarihi</dt>
+                <dd class="col-sm-9">@(Model.DogumTarihi.HasValue ? Model.DogumTarihi.Value.ToString("dd.MM.yyyy") : "-")</dd>
+
+                <dt class="col-sm-3">Kilo</dt>
+                <dd class="col-sm-9">@Model.Kilo.ToString("N2") kg</dd>
+            </dl>
+        </div>
+    </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <h4>Aşı Geçmişi ve Yaklaşan Dozlar</h4>
+    <a asp-controller="AsiKaydi" asp-action="Ekle" asp-route-evcilHayvanId="@Model.Id" class="btn btn-sm btn-success">
+        + Bu Hayvana Aşı Ekle
+    </a>
+</div>
+
+@if (!Model.AsiKayitlari.Any())
+{
+    <div class="alert alert-light border">
+        Bu evcil hayvan için henüz aşı kaydı girilmemiş.
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Aşı Adı</th>
+                    <th>Yapıldığı Tarih</th>
+                    <th>Sonraki Doz Tarihi</th>
+                    <th class="text-end">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var asi in Model.AsiKayitlari)
+                {
+                    var yaklasiyor = asi.SonrakiDozTarihi.HasValue &&
+                                     asi.SonrakiDozTarihi.Value >= DateOnly.FromDateTime(DateTime.Today);
+                    <tr>
+                        <td class="fw-semibold">@asi.AsiAdi</td>
+                        <td>@asi.YapildigiTarih.ToString("dd.MM.yyyy")</td>
+                        <td>
+                            @if (asi.SonrakiDozTarihi.HasValue)
+                            {
+                                <span class="badge @(yaklasiyor ? "bg-warning text-dark" : "bg-secondary")">
+                                    @asi.SonrakiDozTarihi.Value.ToString("dd.MM.yyyy")
+                                </span>
+                            }
+                            else
+                            {
+                                <span>-</span>
+                            }
+                        </td>
+                        <td class="text-end">
+                            <a asp-controller="AsiKaydi" asp-action="Duzenle" asp-route-id="@asi.Id"
+                               class="btn btn-sm btn-warning me-1">Düzenle</a>
+                            <form asp-controller="AsiKaydi" asp-action="Sil" asp-route-id="@asi.Id"
+                                  method="post" class="d-inline"
+                                  onsubmit="return confirm('@asi.AsiAdi kaydını silmek istediğinize emin misiniz?');">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-danger">Sil</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

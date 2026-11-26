@@ -1,0 +1,36 @@
+@model RandevuFormVM
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+<div class="mb-3">
+    <label asp-for="EvcilHayvanId" class="form-label"></label>
+    <select asp-for="EvcilHayvanId" asp-items="Model.EvcilHayvanlar" class="form-select">
+        <option value="">— Evcil hayvan seçiniz —</option>
+    </select>
+    <span asp-validation-for="EvcilHayvanId" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="HizmetId" class="form-label"></label>
+    <select asp-for="HizmetId" asp-items="Model.Hizmetler" class="form-select">
+        <option value="">— Hizmet seçiniz —</option>
+    </select>
+    <span asp-validation-for="HizmetId" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="VeterinerId" class="form-label"></label>
+    <select asp-for="VeterinerId" asp-items="Model.Veterinerler" class="form-select">
+        <option value="">— Veteriner hekim seçiniz —</option>
+    </select>
+    <span asp-validation-for="VeterinerId" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="RandevuTarihi" class="form-label"></label>
+    <input asp-for="RandevuTarihi"
+           asp-format="{0:yyyy-MM-ddTHH:mm}"
+           class="form-control"
+           type="datetime-local" />
+    <span asp-validation-for="RandevuTarihi" class="text-danger"></span>
+</div>

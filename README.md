@@ -23,8 +23,8 @@ Sistem; veteriner kliniklerinin sunduğu hizmetleri, veteriner hekimlerin uzmanl
 ---
 
 ## ✨ Temel Özellikler (Planlanan & Tamamlanan)
-- [ ] Temel varlıklar için (Hizmet, Veteriner, Evcil Hayvan, Aşı Kaydı, Randevu) tam CRUD işlemleri
-- [ ] İstemci (Client-Side) ve Sunucu (Server-Side) tarafı form doğrulamaları (Validation)
+- [x] Temel varlıklar için (Hizmet, Veteriner, Evcil Hayvan, Aşı Kaydı, Randevu) tam CRUD işlemleri
+- [x] İstemci (Client-Side) ve Sunucu (Server-Side) tarafı form doğrulamaları (Validation)
 - [ ] Rol bazlı yetkilendirme (Admin, Veteriner, Üye) ve veri izolasyonu
 - [ ] Admin yönetim paneli
 - [ ] Veteriner randevu onay/red ve muayene notu giriş ekranları

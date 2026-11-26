@@ -1,0 +1,58 @@
+@model VeterinerFormVM
+
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+<div class="mb-3">
+    <label asp-for="AdSoyad" class="form-label"></label>
+    <input asp-for="AdSoyad" class="form-control" placeholder="Örn: Dr. Ayşe Yılmaz" />
+    <span asp-validation-for="AdSoyad" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="UzmanlikAlani" class="form-label"></label>
+    <input asp-for="UzmanlikAlani" class="form-control" placeholder="Örn: Küçük Hayvan, Cerrahi, Dahiliye" />
+    <span asp-validation-for="UzmanlikAlani" class="text-danger"></span>
+</div>
+
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label asp-for="MesaiBaslangic" class="form-label"></label>
+        <input asp-for="MesaiBaslangic" class="form-control" type="time" />
+        <span asp-validation-for="MesaiBaslangic" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6 mb-3">
+        <label asp-for="MesaiBitis" class="form-label"></label>
+        <input asp-for="MesaiBitis" class="form-control" type="time" />
+        <span asp-validation-for="MesaiBitis" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="mb-3">
+    <label asp-for="SeciliHizmetIdler" class="form-label d-block"></label>
+    @if (!Model.TumHizmetler.Any())
+    {
+        <div class="alert alert-warning py-2">
+            Henüz kayıtlı hizmet yok. Önce <a asp-controller="Hizmet" asp-action="Ekle">Hizmetler</a> sayfasından hizmet ekleyebilirsiniz.
+        </div>
+    }
+    else
+    {
+        <div class="border rounded p-3 bg-light">
+            @foreach (var hizmet in Model.TumHizmetler)
+            {
+                <div class="form-check">
+                    <input class="form-check-input"
+                           type="checkbox"
+                           name="SeciliHizmetIdler"
+                           value="@hizmet.Value"
+                           id="hizmet_@hizmet.Value"
+                           checked="@hizmet.Selected" />
+                    <label class="form-check-label" for="hizmet_@hizmet.Value">
+                        @hizmet.Text
+                    </label>
+                </div>
+            }
+        </div>
+    }
+</div>
