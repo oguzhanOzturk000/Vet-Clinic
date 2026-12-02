@@ -1,9 +1,10 @@
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Vet_Clinic.Models;
 
 namespace Vet_Clinic.Data;
 
-public class AppDbContext : DbContext
+public class AppDbContext : IdentityDbContext<UygulamaKullanicisi>
 {
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
     {
