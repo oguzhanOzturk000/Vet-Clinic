@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Vet_Clinic.Data;
@@ -6,6 +7,7 @@ using Vet_Clinic.ViewModels;
 
 namespace Vet_Clinic.Controllers;
 
+[Authorize(Roles = "Admin")]
 public class HizmetController : Controller
 {
     private readonly AppDbContext _context;
@@ -16,6 +18,7 @@ public class HizmetController : Controller
     }
 
     // READ: Tüm hizmetleri listele
+    [AllowAnonymous]
     public async Task<IActionResult> Index()
     {
         var hizmetler = await _context.Hizmetler

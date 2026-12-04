@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -7,6 +9,7 @@ using Vet_Clinic.ViewModels;
 
 namespace Vet_Clinic.Controllers;
 
+[Authorize]
 public class AsiKaydiController : Controller
 {
     private readonly AppDbContext _context;
@@ -16,13 +19,20 @@ public class AsiKaydiController : Controller
         _context = context;
     }
 
-    // READ: Tüm aşı kayıtlarını listele (isteğe bağlı hayvana göre filtrele)
+    private string AktifKullaniciId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+    private bool YetkiliPersonelMi => User.IsInRole("Admin") || User.IsInRole("Veteriner");
+
     public async Task<IActionResult> Index(int? evcilHayvanId)
     {
         var sorgu = _context.AsiKayitlari
             .Include(a => a.EvcilHayvan)
             .AsNoTracking()
             .AsQueryable();
+
+        if (!YetkiliPersonelMi)
+        {
+            sorgu = sorgu.Where(a => a.EvcilHayvan!.SahipId == AktifKullaniciId);
+        }
 
         if (evcilHayvanId.HasValue)
         {
@@ -36,10 +46,16 @@ public class AsiKaydiController : Controller
         return View(kayitlar);
     }
 
-    // CREATE (GET)
     [HttpGet]
     public async Task<IActionResult> Ekle(int? evcilHayvanId)
     {
+        if (evcilHayvanId.HasValue && !YetkiliPersonelMi)
+        {
+            var sahipMi = await _context.EvcilHayvanlar
+                .AnyAsync(e => e.Id == evcilHayvanId.Value && e.SahipId == AktifKullaniciId);
+            if (!sahipMi) return Forbid();
+        }
+
         var vm = new AsiKaydiFormVM
         {
             EvcilHayvanId = evcilHayvanId,
@@ -49,7 +65,6 @@ public class AsiKaydiController : Controller
         return View(vm);
     }
 
-    // CREATE (POST)
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Ekle(AsiKaydiFormVM girdi)
@@ -58,6 +73,13 @@ public class AsiKaydiController : Controller
         {
             girdi.EvcilHayvanlar = await EvcilHayvanListesiGetirAsync(girdi.EvcilHayvanId);
             return View(girdi);
+        }
+
+        if (!YetkiliPersonelMi)
+        {
+            var sahipMi = await _context.EvcilHayvanlar
+                .AnyAsync(e => e.Id == girdi.EvcilHayvanId!.Value && e.SahipId == AktifKullaniciId);
+            if (!sahipMi) return Forbid();
         }
 
         var yeniKayit = new AsiKaydi
@@ -75,14 +97,18 @@ public class AsiKaydiController : Controller
         return RedirectToAction("Detay", "EvcilHayvan", new { id = yeniKayit.EvcilHayvanId });
     }
 
-    // UPDATE (GET)
     [HttpGet]
     public async Task<IActionResult> Duzenle(int id)
     {
-        var kayit = await _context.AsiKayitlari.FindAsync(id);
-        if (kayit is null)
+        var kayit = await _context.AsiKayitlari
+            .Include(a => a.EvcilHayvan)
+            .FirstOrDefaultAsync(a => a.Id == id);
+
+        if (kayit is null) return NotFound();
+
+        if (!YetkiliPersonelMi && kayit.EvcilHayvan?.SahipId != AktifKullaniciId)
         {
-            return NotFound();
+            return Forbid();
         }
 
         var vm = new AsiKaydiFormVM
@@ -98,14 +124,21 @@ public class AsiKaydiController : Controller
         return View(vm);
     }
 
-    // UPDATE (POST)
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Duzenle(int id, AsiKaydiFormVM girdi)
     {
-        if (id != girdi.Id)
+        if (id != girdi.Id) return BadRequest();
+
+        var kayit = await _context.AsiKayitlari
+            .Include(a => a.EvcilHayvan)
+            .FirstOrDefaultAsync(a => a.Id == id);
+
+        if (kayit is null) return NotFound();
+
+        if (!YetkiliPersonelMi && kayit.EvcilHayvan?.SahipId != AktifKullaniciId)
         {
-            return BadRequest();
+            return Forbid();
         }
 
         if (!ModelState.IsValid)
@@ -114,10 +147,11 @@ public class AsiKaydiController : Controller
             return View(girdi);
         }
 
-        var kayit = await _context.AsiKayitlari.FindAsync(id);
-        if (kayit is null)
+        if (!YetkiliPersonelMi)
         {
-            return NotFound();
+            var sahipMi = await _context.EvcilHayvanlar
+                .AnyAsync(e => e.Id == girdi.EvcilHayvanId!.Value && e.SahipId == AktifKullaniciId);
+            if (!sahipMi) return Forbid();
         }
 
         kayit.EvcilHayvanId = girdi.EvcilHayvanId!.Value;
@@ -131,15 +165,19 @@ public class AsiKaydiController : Controller
         return RedirectToAction("Detay", "EvcilHayvan", new { id = kayit.EvcilHayvanId });
     }
 
-    // DELETE (POST)
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Sil(int id)
     {
-        var kayit = await _context.AsiKayitlari.FindAsync(id);
-        if (kayit is null)
+        var kayit = await _context.AsiKayitlari
+            .Include(a => a.EvcilHayvan)
+            .FirstOrDefaultAsync(a => a.Id == id);
+
+        if (kayit is null) return NotFound();
+
+        if (!YetkiliPersonelMi && kayit.EvcilHayvan?.SahipId != AktifKullaniciId)
         {
-            return NotFound();
+            return Forbid();
         }
 
         var hayvanId = kayit.EvcilHayvanId;
@@ -152,8 +190,14 @@ public class AsiKaydiController : Controller
 
     private async Task<List<SelectListItem>> EvcilHayvanListesiGetirAsync(int? seciliId = null)
     {
-        return await _context.EvcilHayvanlar
-            .AsNoTracking()
+        var sorgu = _context.EvcilHayvanlar.AsNoTracking().AsQueryable();
+
+        if (!YetkiliPersonelMi)
+        {
+            sorgu = sorgu.Where(e => e.SahipId == AktifKullaniciId);
+        }
+
+        return await sorgu
             .OrderBy(e => e.Ad)
             .Select(e => new SelectListItem
             {
@@ -163,4 +207,4 @@ public class AsiKaydiController : Controller
             })
             .ToListAsync();
     }
-}   
+}

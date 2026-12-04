@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Vet_Clinic.Data;
@@ -6,6 +8,7 @@ using Vet_Clinic.ViewModels;
 
 namespace Vet_Clinic.Controllers;
 
+[Authorize]
 public class EvcilHayvanController : Controller
 {
     private readonly AppDbContext _context;
@@ -18,15 +21,23 @@ public class EvcilHayvanController : Controller
         _env = env;
     }
 
-    // READ: Tüm evcil hayvanları listele
+    private string AktifKullaniciId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+    private bool YetkiliPersonelMi => User.IsInRole("Admin") || User.IsInRole("Veteriner");
+
+    // READ: Admin/Veteriner hepsini, Üye sadece kendi hayvanlarını görür
     public async Task<IActionResult> Index()
     {
-        var hayvanlar = await _context.EvcilHayvanlar
+        var sorgu = _context.EvcilHayvanlar
             .Include(e => e.AsiKayitlari)
             .AsNoTracking()
-            .OrderBy(e => e.Ad)
-            .ToListAsync();
+            .AsQueryable();
 
+        if (!YetkiliPersonelMi)
+        {
+            sorgu = sorgu.Where(e => e.SahipId == AktifKullaniciId);
+        }
+
+        var hayvanlar = await sorgu.OrderBy(e => e.Ad).ToListAsync();
         return View(hayvanlar);
     }
 
@@ -41,6 +52,11 @@ public class EvcilHayvanController : Controller
         if (hayvan is null)
         {
             return NotFound();
+        }
+
+        if (!YetkiliPersonelMi && hayvan.SahipId != AktifKullaniciId)
+        {
+            return Forbid();
         }
 
         return View(hayvan);
@@ -75,7 +91,7 @@ public class EvcilHayvanController : Controller
             DogumTarihi = girdi.DogumTarihi,
             Kilo = girdi.Kilo!.Value,
             FotografYolu = fotografYolu,
-            SahipId = "demo-uye" // Faz 4'te Identity User Id ile değiştirilecek
+            SahipId = AktifKullaniciId // Gerçek kullanıcı ID'si
         };
 
         _context.EvcilHayvanlar.Add(yeniHayvan);
@@ -93,6 +109,11 @@ public class EvcilHayvanController : Controller
         if (hayvan is null)
         {
             return NotFound();
+        }
+
+        if (!User.IsInRole("Admin") && hayvan.SahipId != AktifKullaniciId)
+        {
+            return Forbid();
         }
 
         var vm = new EvcilHayvanFormVM
@@ -123,6 +144,11 @@ public class EvcilHayvanController : Controller
         if (hayvan is null)
         {
             return NotFound();
+        }
+
+        if (!User.IsInRole("Admin") && hayvan.SahipId != AktifKullaniciId)
+        {
+            return Forbid();
         }
 
         FotografDogrula(girdi.Fotograf);
@@ -162,6 +188,11 @@ public class EvcilHayvanController : Controller
             return NotFound();
         }
 
+        if (!User.IsInRole("Admin") && hayvan.SahipId != AktifKullaniciId)
+        {
+            return Forbid();
+        }
+
         EskiFotografiSil(hayvan.FotografYolu);
 
         _context.EvcilHayvanlar.Remove(hayvan);
@@ -173,10 +204,7 @@ public class EvcilHayvanController : Controller
 
     private void FotografDogrula(IFormFile? dosya)
     {
-        if (dosya is null || dosya.Length == 0)
-        {
-            return;
-        }
+        if (dosya is null || dosya.Length == 0) return;
 
         var uzanti = Path.GetExtension(dosya.FileName).ToLowerInvariant();
         if (!IzinliUzantilar.Contains(uzanti))
@@ -194,10 +222,7 @@ public class EvcilHayvanController : Controller
 
     private async Task<string?> FotografKaydetAsync(IFormFile? dosya)
     {
-        if (dosya is null || dosya.Length == 0)
-        {
-            return null;
-        }
+        if (dosya is null || dosya.Length == 0) return null;
 
         var klasor = Path.Combine(_env.WebRootPath, "uploads", "hayvanlar");
         Directory.CreateDirectory(klasor);
@@ -214,10 +239,7 @@ public class EvcilHayvanController : Controller
 
     private void EskiFotografiSil(string? goreliYol)
     {
-        if (string.IsNullOrWhiteSpace(goreliYol))
-        {
-            return;
-        }
+        if (string.IsNullOrWhiteSpace(goreliYol)) return;
 
         var tamYol = Path.Combine(_env.WebRootPath, goreliYol.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
         if (System.IO.File.Exists(tamYol))

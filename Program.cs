@@ -59,15 +59,15 @@ app.UseStaticFiles();
 
 app.UseRouting();
 
-app.UseAuthentication(); // ← Kim olduğunu belirle (UseAuthorization'dan ÖNCE)
-app.UseAuthorization();  // ← Yetkisi var mı bak
+app.UseAuthentication(); // UseRouting'den SONRA
+app.UseAuthorization();  // UseAuthentication'dan SONRA
 
 app.MapStaticAssets();
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
-
+    
 await SeedData.BaslatAsync(app.Services);
 
 app.Run();

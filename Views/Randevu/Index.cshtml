@@ -60,12 +60,15 @@ else
                             @(string.IsNullOrWhiteSpace(item.MuayeneNotu) ? "-" : item.MuayeneNotu)
                         </td>
                         <td class="text-end text-nowrap">
-                            <button type="button"
-                                    class="btn btn-sm btn-outline-success me-1"
-                                    data-bs-toggle="modal"
-                                    data-bs-target="#durumModal_@item.Id">
-                                Durum / Not
-                            </button>
+                            @if (User.IsInRole("Admin") || User.IsInRole("Veteriner"))
+                            {
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-success me-1"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#durumModal_@item.Id">
+                                    Durum / Not
+                                </button>
+                            }
                             <a asp-action="Duzenle" asp-route-id="@item.Id" class="btn btn-sm btn-warning me-1">
                                 Düzenle
                             </a>
@@ -81,47 +84,51 @@ else
         </table>
     </div>
 
-    @* Her randevu için Onay / Red / Muayene Notu modalı *@
-    @foreach (var item in Model)
+    @if (User.IsInRole("Admin") || User.IsInRole("Veteriner"))
     {
-        <div class="modal fade" id="durumModal_@item.Id" tabindex="-1" aria-hidden="true">
-            <div class="modal-dialog">
-                <div class="modal-content">
-                    <form asp-action="DurumGuncelle" asp-route-id="@item.Id" method="post">
-                        @Html.AntiForgeryToken()
-                        <div class="modal-header">
-                            <h5 class="modal-title">Randevu Durumu &amp; Muayene Notu</h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
-                        </div>
-                        <div class="modal-body">
-                            <p class="small text-muted mb-3">
-                                <strong>@item.EvcilHayvan?.Ad</strong> — @item.Hizmet?.Ad
-                                (@item.RandevuTarihi.ToString("dd.MM.yyyy HH:mm"))
-                            </p>
-
-                            <div class="mb-3">
-                                <label class="form-label">Durum</label>
-                                <select name="yeniDurum" class="form-select">
-                                    <option value="@RandevuDurumu.Bekliyor" selected="@(item.Durum == RandevuDurumu.Bekliyor)">Bekliyor</option>
-                                    <option value="@RandevuDurumu.Onaylandi" selected="@(item.Durum == RandevuDurumu.Onaylandi)">Onaylandı</option>
-                                    <option value="@RandevuDurumu.Reddedildi" selected="@(item.Durum == RandevuDurumu.Reddedildi)">Reddedildi</option>
-                                    <option value="@RandevuDurumu.Tamamlandi" selected="@(item.Durum == RandevuDurumu.Tamamlandi)">Tamamlandı</option>
-                                </select>
+        @* Her randevu için Onay / Red / Muayene Notu modalı *@
+        @foreach (var item in Model)
+        {
+            <div class="modal fade" id="durumModal_@item.Id" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <form asp-action="DurumGuncelle" asp-route-id="@item.Id" method="post">
+                            @Html.AntiForgeryToken()
+                            <div class="modal-header">
+                                <h5 class="modal-title">Randevu Durumu &amp; Muayene Notu</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
                             </div>
+                            <div class="modal-body">
+                                <p class="small text-muted mb-3">
+                                    <strong>@item.EvcilHayvan?.Ad</strong> — @item.Hizmet?.Ad
+                                    (@item.RandevuTarihi.ToString("dd.MM.yyyy HH:mm"))
+                                </p>
 
-                            <div class="mb-3">
-                                <label class="form-label">Muayene Notu</label>
-                                <textarea name="muayeneNotu" class="form-control" rows="3"
-                                          placeholder="Muayene bulguları, reçete veya açıklama...">@item.MuayeneNotu</textarea>
+                                <div class="mb-3">
+                                    <label class="form-label">Durum</label>
+                                    <select name="yeniDurum" class="form-select">
+                                        <option value="@RandevuDurumu.Bekliyor" selected="@(item.Durum == RandevuDurumu.Bekliyor)   ">Bekliyor</option>
+                                        <option value="@RandevuDurumu.Onaylandi" selected="@(item.Durum == RandevuDurumu.Onaylandi) ">Onaylandı</option>
+                                        <option value="@RandevuDurumu.Reddedildi" selected="@(item.Durum == RandevuDurumu.Reddedildi)   ">Reddedildi</option>
+                                        <option value="@RandevuDurumu.Tamamlandi" selected="@(item.Durum == RandevuDurumu.Tamamlandi)   ">Tamamlandı</option>
+                                    </select>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Muayene Notu</label>
+                                    <textarea name="muayeneNotu" class="form-control" rows="3"
+                                              placeholder="Muayene bulguları, reçete veya açıklama...">@item.MuayeneNotu</textarea>
+                                </div>
                             </div>
-                        </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Kapat</button>
-                            <button type="submit" class="btn btn-primary">Kaydet</button>
-                        </div>
-                    </form>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Kapat</button>
+                                <button type="submit" class="btn btn-primary">Kaydet</button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
             </div>
-        </div>
+        }
     }
+   
 }

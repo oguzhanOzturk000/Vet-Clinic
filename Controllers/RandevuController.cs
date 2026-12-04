@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -8,6 +10,7 @@ using Vet_Clinic.ViewModels;
 
 namespace Vet_Clinic.Controllers;
 
+[Authorize]
 public class RandevuController : Controller
 {
     private readonly AppDbContext _context;
@@ -19,14 +22,32 @@ public class RandevuController : Controller
         _randevuServisi = randevuServisi;
     }
 
-    // READ: Tüm randevuları listele
+    private string AktifKullaniciId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+
+    // READ: Role göre filtrelenmiş randevu listesi
     public async Task<IActionResult> Index()
     {
-        var randevular = await _context.Randevular
+        var sorgu = _context.Randevular
             .Include(r => r.EvcilHayvan)
             .Include(r => r.Veteriner)
             .Include(r => r.Hizmet)
             .AsNoTracking()
+            .AsQueryable();
+
+        if (User.IsInRole("Admin"))
+        {
+            // Admin tüm randevuları görür
+        }
+        else if (User.IsInRole("Veteriner"))
+        {
+            sorgu = sorgu.Where(r => r.Veteriner!.KullaniciId == AktifKullaniciId);
+        }
+        else
+        {
+            sorgu = sorgu.Where(r => r.EvcilHayvan!.SahipId == AktifKullaniciId);
+        }
+
+        var randevular = await sorgu
             .OrderByDescending(r => r.RandevuTarihi)
             .ToListAsync();
 
@@ -53,6 +74,13 @@ public class RandevuController : Controller
             return View(girdi);
         }
 
+        if (!User.IsInRole("Admin"))
+        {
+            var sahipMi = await _context.EvcilHayvanlar
+                .AnyAsync(e => e.Id == girdi.EvcilHayvanId!.Value && e.SahipId == AktifKullaniciId);
+            if (!sahipMi) return Forbid();
+        }
+
         var sonuc = await _randevuServisi.OlusturAsync(
             girdi.EvcilHayvanId!.Value,
             girdi.VeterinerId!.Value,
@@ -74,10 +102,15 @@ public class RandevuController : Controller
     [HttpGet]
     public async Task<IActionResult> Duzenle(int id)
     {
-        var randevu = await _context.Randevular.FindAsync(id);
-        if (randevu is null)
+        var randevu = await _context.Randevular
+            .Include(r => r.EvcilHayvan)
+            .FirstOrDefaultAsync(r => r.Id == id);
+
+        if (randevu is null) return NotFound();
+
+        if (!User.IsInRole("Admin") && randevu.EvcilHayvan?.SahipId != AktifKullaniciId)
         {
-            return NotFound();
+            return Forbid();
         }
 
         var vm = new RandevuFormVM
@@ -98,15 +131,30 @@ public class RandevuController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Duzenle(int id, RandevuFormVM girdi)
     {
-        if (id != girdi.Id)
+        if (id != girdi.Id) return BadRequest();
+
+        var randevu = await _context.Randevular
+            .Include(r => r.EvcilHayvan)
+            .FirstOrDefaultAsync(r => r.Id == id);
+
+        if (randevu is null) return NotFound();
+
+        if (!User.IsInRole("Admin") && randevu.EvcilHayvan?.SahipId != AktifKullaniciId)
         {
-            return BadRequest();
+            return Forbid();
         }
 
         if (!ModelState.IsValid)
         {
             await ListeleriDoldurAsync(girdi);
             return View(girdi);
+        }
+
+        if (!User.IsInRole("Admin"))
+        {
+            var sahipMi = await _context.EvcilHayvanlar
+                .AnyAsync(e => e.Id == girdi.EvcilHayvanId!.Value && e.SahipId == AktifKullaniciId);
+            if (!sahipMi) return Forbid();
         }
 
         var sonuc = await _randevuServisi.GuncelleAsync(
@@ -130,8 +178,16 @@ public class RandevuController : Controller
     // ONAYLA / REDDET / MUAYENE NOTU (POST)
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin,Veteriner")]
     public async Task<IActionResult> DurumGuncelle(int id, RandevuDurumu yeniDurum, string? muayeneNotu)
     {
+        if (!User.IsInRole("Admin"))
+        {
+            var kendiRandevusuMu = await _context.Randevular
+                .AnyAsync(r => r.Id == id && r.Veteriner!.KullaniciId == AktifKullaniciId);
+            if (!kendiRandevusuMu) return Forbid();
+        }
+
         var sonuc = await _randevuServisi.DurumGuncelleAsync(id, yeniDurum, muayeneNotu);
         TempData[sonuc.Basarili ? "Basari" : "Hata"] = sonuc.Mesaj;
         return RedirectToAction(nameof(Index));
@@ -142,6 +198,17 @@ public class RandevuController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Sil(int id)
     {
+        var randevu = await _context.Randevular
+            .Include(r => r.EvcilHayvan)
+            .FirstOrDefaultAsync(r => r.Id == id);
+
+        if (randevu is null) return NotFound();
+
+        if (!User.IsInRole("Admin") && randevu.EvcilHayvan?.SahipId != AktifKullaniciId)
+        {
+            return Forbid();
+        }
+
         var sonuc = await _randevuServisi.SilAsync(id);
         TempData[sonuc.Basarili ? "Basari" : "Hata"] = sonuc.Mesaj;
         return RedirectToAction(nameof(Index));
@@ -149,8 +216,13 @@ public class RandevuController : Controller
 
     private async Task ListeleriDoldurAsync(RandevuFormVM vm)
     {
-        vm.EvcilHayvanlar = await _context.EvcilHayvanlar
-            .AsNoTracking()
+        var hayvanSorgu = _context.EvcilHayvanlar.AsNoTracking().AsQueryable();
+        if (!User.IsInRole("Admin"))
+        {
+            hayvanSorgu = hayvanSorgu.Where(e => e.SahipId == AktifKullaniciId);
+        }
+
+        vm.EvcilHayvanlar = await hayvanSorgu
             .OrderBy(e => e.Ad)
             .Select(e => new SelectListItem
             {

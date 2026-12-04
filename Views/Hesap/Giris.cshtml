@@ -1,0 +1,47 @@
+@model GirisVM
+@{
+    ViewData["Title"] = "Giriş Yap";
+    var returnUrl = ViewData["ReturnUrl"] as string;
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-5">
+        <div class="card shadow-sm mt-3">
+            <div class="card-body p-4">
+                <h3 class="card-title mb-3 text-center">Giriş Yap</h3>
+
+                <form asp-action="Giris" asp-route-returnUrl="@returnUrl" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Eposta" class="form-label"></label>
+                        <input asp-for="Eposta" class="form-control" placeholder="ornek@eposta.com" />
+                        <span asp-validation-for="Eposta" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Parola" class="form-label"></label>
+                        <input asp-for="Parola" class="form-control" />
+                        <span asp-validation-for="Parola" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input asp-for="BeniHatirla" class="form-check-input" />
+                        <label asp-for="BeniHatirla" class="form-check-label"></label>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">Giriş Yap</button>
+                </form>
+
+                <hr />
+                <p class="text-center mb-0">
+                    Hesabınız yok mu? <a asp-action="Kayit">Kayıt Ol</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
