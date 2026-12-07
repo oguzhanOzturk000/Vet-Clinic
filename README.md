@@ -25,10 +25,10 @@ Sistem; veteriner kliniklerinin sunduğu hizmetleri, veteriner hekimlerin uzmanl
 ## ✨ Temel Özellikler (Planlanan & Tamamlanan)
 - [x] Temel varlıklar için (Hizmet, Veteriner, Evcil Hayvan, Aşı Kaydı, Randevu) tam CRUD işlemleri
 - [x] İstemci (Client-Side) ve Sunucu (Server-Side) tarafı form doğrulamaları (Validation)
-- [ ] Rol bazlı yetkilendirme (Admin, Veteriner, Üye) ve veri izolasyonu
+- [x] Rol bazlı yetkilendirme (Admin, Veteriner, Üye) ve veri izolasyonu
 - [ ] Admin yönetim paneli
-- [ ] Veteriner randevu onay/red ve muayene notu giriş ekranları
-- [ ] LINQ sorguları kullanan REST API uç noktaları
+- [x] Veteriner randevu onay/red ve muayene notu giriş ekranları
+- [x] LINQ sorguları kullanan REST API uç noktaları
 - [ ] Yetkilendirme ile korunan en az 3 araçlı MCP Sunucusu
 
 ---
@@ -88,8 +88,72 @@ erDiagram
 ```
 
 ## 🔌 REST API Uç Noktaları
-*(Proje geliştirme sürecinde eklenen API endpoint'leri ve örnek JSON istek/yanıt çıktıları buraya eklenecektir.)*
 
+Tüm API uçları veritabanı entity'leri yerine DTO (`record`) döndürür ve uygun HTTP durum kodlarını (`200`, `201`, `400`, `401`, `403`, `404`) kullanır.
+
+| Metot | Uç Nokta | Yetki | Açıklama |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/veterinerler?uzmanlik=&hizmetId=` | Herkese Açık | Veteriner hekimleri LINQ ile filtreleyerek listeler |
+| `GET` | `/api/veterinerler/uygun?hizmetId=1&tarih=2026-12-10` | Herkese Açık | Seçilen tarih ve hizmet için müsait hekimleri ve boş saat dilimlerini döner |
+| `GET` | `/api/raporlar/asi-takvimi/{hayvanId}` | Giriş Zorunlu (IDOR Korumalı) | Evcil hayvanın geçmiş ve yaklaşan aşılarını listeler |
+| `GET` | `/api/raporlar/hizmet-ciro` | `Admin` | Hizmet türüne göre randevu sayısı ve toplam ciro raporunu üretir |
+| `GET` | `/api/randevular/{id}` | Giriş Zorunlu (IDOR Korumalı) | Tekil randevu özet bilgisini döner |
+| `POST` | `/api/randevular` | Giriş Zorunlu | `IRandevuServisi` üzerinden mesai ve çakışma kontrollü yeni randevu oluşturur (`201 Created`) |
+
+### Örnek İstek ve Yanıtlar
+
+**1. Uygun Hekim ve Saat Sorgulama**
+```http
+GET /api/veterinerler/uygun?hizmetId=1&tarih=2026-12-10
+
+Yanıt (200 OK):
+JSON
+
+[
+  {
+    "veterinerId": 1,
+    "adSoyad": "Dr. Ahmet Yılmaz",
+    "uzmanlikAlani": "Genel Veterinerlik",
+    "mesaiAraligi": "09:00 - 17:00",
+    "uygunSaatler": ["09:00", "09:30", "10:00", "10:30", "11:00"]
+  }
+]
+```
+**2. Randevu Oluşturma**
+```
+HTTP
+
+POST /api/randevular
+Content-Type: application/json
+
+{
+  "evcilHayvanId": 1,
+  "veterinerId": 1,
+  "hizmetId": 1,
+  "randevuTarihi": "2026-12-11T10:00:00"
+}
+
+Başarılı Yanıt (201 Created):
+JSON
+
+{
+  "id": 5,
+  "randevuTarihi": "2026-12-11T10:00:00",
+  "sureDakika": 30,
+  "ucret": 500.00,
+  "durum": "Bekliyor",
+  "evcilHayvanAdi": "Pamuk",
+  "veterinerAdi": "Dr. Ahmet Yılmaz",
+  "hizmetAdi": "Genel Muayene"
+}
+
+Çakışma Durumunda Yanıt (400 Bad Request):
+JSON
+
+{
+  "mesaj": "Dr. Ahmet Yılmaz bu saatte dolu (10:00 - 10:30 arasında başka bir randevusu var)."
+}
+```
 ---
 
 ## 🤖 MCP (Model Context Protocol) Araçları

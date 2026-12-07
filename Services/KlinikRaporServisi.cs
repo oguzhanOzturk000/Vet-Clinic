@@ -1,0 +1,232 @@
+using Microsoft.EntityFrameworkCore;
+using Vet_Clinic.Data;
+using Vet_Clinic.DTOs;
+using Vet_Clinic.Models;
+
+namespace Vet_Clinic.Services;
+
+public class KlinikRaporServisi : IKlinikRaporServisi
+{
+    private readonly AppDbContext _context;
+
+    public KlinikRaporServisi(AppDbContext context)
+    {
+        _context = context;
+    }
+
+    // 1. Tüm veterinerleri LINQ ile isteğe bağlı uzmanlık veya hizmet filtresiyle getir
+    public async Task<List<VeterinerDto>> TumVeterinerleriGetirAsync(string? uzmanlik = null, int? hizmetId = null)
+    {
+        var sorgu = _context.Veterinerler
+            .Include(v => v.Hizmetler)
+            .AsNoTracking()
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(uzmanlik))
+        {
+            var aranan = uzmanlik.Trim().ToLower();
+            sorgu = sorgu.Where(v => v.UzmanlikAlani.ToLower().Contains(aranan));
+        }
+
+        if (hizmetId.HasValue)
+        {
+            sorgu = sorgu.Where(v => v.Hizmetler.Any(h => h.Id == hizmetId.Value));
+        }
+
+        var veterinerler = await sorgu
+            .OrderBy(v => v.AdSoyad)
+            .ToListAsync();
+
+        return veterinerler.Select(v => new VeterinerDto(
+            v.Id,
+            v.AdSoyad,
+            v.UzmanlikAlani,
+            v.MesaiBaslangic.ToString("HH:mm"),
+            v.MesaiBitis.ToString("HH:mm"),
+            v.Hizmetler.OrderBy(h => h.Ad).Select(h => h.Ad).ToList()
+        )).ToList();
+    }
+
+    // 2. Belirli bir tarihte, seçilen hizmet için uygun hekimleri ve boş saat dilimlerini getir
+    public async Task<UygunHekimSorguSonucu> UygunHekimleriGetirAsync(int hizmetId, DateOnly tarih)
+    {
+        var bugun = DateOnly.FromDateTime(DateTime.Today);
+        if (tarih < bugun)
+        {
+            return new UygunHekimSorguSonucu(false, "Geçmiş bir tarih için uygunluk sorgulanamaz.", []);
+        }
+
+        var hizmet = await _context.Hizmetler
+            .AsNoTracking()
+            .FirstOrDefaultAsync(h => h.Id == hizmetId);
+
+        if (hizmet is null)
+        {
+            return new UygunHekimSorguSonucu(false, "Seçilen hizmet bulunamadı.", []);
+        }
+
+        var veterinerler = await _context.Veterinerler
+            .Include(v => v.Hizmetler)
+            .AsNoTracking()
+            .Where(v => v.Hizmetler.Any(h => h.Id == hizmetId))
+            .OrderBy(v => v.AdSoyad)
+            .ToListAsync();
+
+        var gunBaslangic = tarih.ToDateTime(TimeOnly.MinValue);
+        var gunBitis = gunBaslangic.AddDays(1);
+
+        var veterinerIdler = veterinerler.Select(v => v.Id).ToList();
+
+        var gunlukRandevular = await _context.Randevular
+            .AsNoTracking()
+            .Where(r => veterinerIdler.Contains(r.VeterinerId)
+                        && r.Durum != RandevuDurumu.Reddedildi
+                        && r.RandevuTarihi >= gunBaslangic
+                        && r.RandevuTarihi < gunBitis)
+            .ToListAsync();
+
+        var suAn = DateTime.Now;
+        var sonucListesi = new List<UygunHekimDto>();
+
+        foreach (var vet in veterinerler)
+        {
+            var hekimRandevulari = gunlukRandevular
+                .Where(r => r.VeterinerId == vet.Id)
+                .ToList();
+
+            var uygunSaatler = new List<string>();
+            var adaySaat = vet.MesaiBaslangic;
+
+            // Mesai içinde 30 dakikalık periyotlarla hizmet süresinin sığdığı boş saatleri tara
+            while (adaySaat.AddMinutes(hizmet.SureDakika) <= vet.MesaiBitis
+                   && adaySaat.AddMinutes(hizmet.SureDakika) > adaySaat)
+            {
+                var slotBaslangic = tarih.ToDateTime(adaySaat);
+                var slotBitis = slotBaslangic.AddMinutes(hizmet.SureDakika);
+
+                bool gecmisSaatMi = slotBaslangic <= suAn;
+                bool cakisiyorMu = hekimRandevulari.Any(r =>
+                {
+                    var rBaslangic = r.RandevuTarihi;
+                    var rBitis = r.RandevuTarihi.AddMinutes(r.SureDakika);
+                    return rBaslangic < slotBitis && slotBaslangic < rBitis;
+                });
+
+                if (!gecmisSaatMi && !cakisiyorMu)
+                {
+                    uygunSaatler.Add(adaySaat.ToString("HH:mm"));
+                }
+
+                var sonraki = adaySaat.AddMinutes(30);
+                if (sonraki <= adaySaat) break; // Gece yarısı taşma koruması
+                adaySaat = sonraki;
+            }
+
+            if (uygunSaatler.Any())
+            {
+                sonucListesi.Add(new UygunHekimDto(
+                    vet.Id,
+                    vet.AdSoyad,
+                    vet.UzmanlikAlani,
+                    $"{vet.MesaiBaslangic:HH:mm} - {vet.MesaiBitis:HH:mm}",
+                    uygunSaatler
+                ));
+            }
+        }
+
+        return new UygunHekimSorguSonucu(true, null, sonucListesi);
+    }
+
+    // 3. Bir evcil hayvanın aşı geçmişini ve yaklaşan aşılarını getir (IDOR korumalı)
+    public async Task<AsiTakvimiSorguSonucu> AsiTakvimiGetirAsync(
+        int evcilHayvanId, string? aktifKullaniciId, bool yetkiliPersonelMi)
+    {
+        var hayvan = await _context.EvcilHayvanlar
+            .Include(e => e.AsiKayitlari)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(e => e.Id == evcilHayvanId);
+
+        if (hayvan is null)
+        {
+            return new AsiTakvimiSorguSonucu(Bulundu: false, Yetkili: true);
+        }
+
+        if (!yetkiliPersonelMi && hayvan.SahipId != aktifKullaniciId)
+        {
+            return new AsiTakvimiSorguSonucu(Bulundu: true, Yetkili: false);
+        }
+
+        var bugun = DateOnly.FromDateTime(DateTime.Today);
+
+        var gecmisAsilar = hayvan.AsiKayitlari
+            .OrderByDescending(a => a.YapildigiTarih)
+            .Select(a => new AsiKaydiDto(
+                a.Id,
+                a.AsiAdi,
+                a.YapildigiTarih,
+                a.SonrakiDozTarihi,
+                a.SonrakiDozTarihi.HasValue && a.SonrakiDozTarihi.Value >= bugun
+            ))
+            .ToList();
+
+        var yaklasanAsilar = hayvan.AsiKayitlari
+            .Where(a => a.SonrakiDozTarihi.HasValue && a.SonrakiDozTarihi.Value >= bugun)
+            .OrderBy(a => a.SonrakiDozTarihi)
+            .Select(a => new AsiKaydiDto(
+                a.Id,
+                a.AsiAdi,
+                a.YapildigiTarih,
+                a.SonrakiDozTarihi,
+                true
+            ))
+            .ToList();
+
+        var dto = new AsiTakvimiDto(
+            hayvan.Id,
+            hayvan.Ad,
+            hayvan.Tur,
+            gecmisAsilar,
+            yaklasanAsilar
+        );
+
+        return new AsiTakvimiSorguSonucu(Bulundu: true, Yetkili: true, Veri: dto);
+    }
+
+    // 4. Hizmet türüne göre randevu sayısı ve ciro raporu (LINQ projeksiyonu)
+    public async Task<List<HizmetCiroRaporuDto>> HizmetCiroRaporuGetirAsync()
+    {
+        return await _context.Hizmetler
+            .AsNoTracking()
+            .Select(h => new HizmetCiroRaporuDto(
+                h.Id,
+                h.Ad,
+                h.Randevular.Count(r => r.Durum != RandevuDurumu.Reddedildi),
+                h.Randevular.Count(r => r.Durum == RandevuDurumu.Tamamlandi),
+                h.Randevular
+                    .Where(r => r.Durum == RandevuDurumu.Onaylandi || r.Durum == RandevuDurumu.Tamamlandi)
+                    .Sum(r => (decimal?)r.Ucret) ?? 0m
+            ))
+            .OrderByDescending(x => x.ToplamCiro)
+            .ThenBy(x => x.HizmetAdi)
+            .ToListAsync();
+    }
+
+    // 5. Oluşturulan tek bir randevunun özet DTO'sunu getir
+    public async Task<RandevuOzetDto?> RandevuOzetGetirAsync(int randevuId)
+    {
+        return await _context.Randevular
+            .AsNoTracking()
+            .Where(r => r.Id == randevuId)
+            .Select(r => new RandevuOzetDto(
+                r.Id,
+                r.RandevuTarihi,
+                r.SureDakika,
+                r.Ucret,
+                r.Durum.ToString(),
+                r.EvcilHayvan!.Ad,
+                r.Veteriner!.AdSoyad,
+                r.Hizmet!.Ad
+            ))
+            .FirstOrDefaultAsync();
+    }
+}
