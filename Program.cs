@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authentication;
+using Vet_Clinic.Security;
 using Microsoft.AspNetCore.Identity;
 using Vet_Clinic.Models;
 using Vet_Clinic.Services;
@@ -47,8 +49,7 @@ builder.Services.ConfigureApplicationCookie(options =>
     // /api/ ile başlayan isteklerde giriş sayfasına yönlendirmek yerine 401/403 dön
     options.Events.OnRedirectToLogin = ctx =>
     {
-        if (ctx.Request.Path.StartsWithSegments("/api"))
-        {
+        if (ctx.Request.Path.StartsWithSegments("/api") || ctx.Request.Path.StartsWithSegments("/mcp"))        {
             ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
             return Task.CompletedTask;
         }
@@ -58,7 +59,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 
     options.Events.OnRedirectToAccessDenied = ctx =>
     {
-        if (ctx.Request.Path.StartsWithSegments("/api"))
+        if (ctx.Request.Path.StartsWithSegments("/api") || ctx.Request.Path.StartsWithSegments("/mcp"))
         {
             ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
             return Task.CompletedTask;
@@ -67,6 +68,29 @@ builder.Services.ConfigureApplicationCookie(options =>
         return Task.CompletedTask;
     };
 });
+
+builder.Services.AddHttpContextAccessor();
+
+builder.Services.AddAuthentication()
+    .AddScheme<AuthenticationSchemeOptions, McpBearerHandler>(McpBearerHandler.SchemeName, null);
+
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("McpYetki", policy =>
+    {
+        policy.AddAuthenticationSchemes(IdentityConstants.ApplicationScheme, McpBearerHandler.SchemeName);
+        policy.RequireAuthenticatedUser();
+    });
+});
+
+// MCP Sunucusu (Streamable HTTP + Assembly içindeki tüm [McpServerToolType] araçları)
+builder.Services
+    .AddMcpServer()
+    .WithHttpTransport()
+    .WithToolsFromAssembly();
+
+builder.Services.AddHttpClient();
+builder.Services.AddScoped<IKlinikAsistanServisi, KlinikAsistanServisi>();
 
 var app = builder.Build();
 
@@ -91,7 +115,10 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
-    
+
+// MCP uç noktası (Yalnızca giriş yapmış Cookie veya Bearer token sahipleri erişebilir)
+app.MapMcp("/mcp").RequireAuthorization("McpYetki");
+
 await SeedData.BaslatAsync(app.Services);
 
 app.Run();

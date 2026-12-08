@@ -156,8 +156,31 @@ JSON
 ```
 ---
 
-## 🤖 MCP (Model Context Protocol) Araçları
-*(Uygulamanın sunduğu en az 3 MCP aracı, işlevleri ve MCP Inspector üzerinden yapılan çağrıların ekran görüntüleri buraya eklenecektir.)*
+## 🤖 Yapay Zekâ Entegrasyonu (MCP Sunucusu & AI Asistan)
+
+Uygulama, `ModelContextProtocol.AspNetCore` paketi ile `/mcp` uç noktasında Streamable HTTP tabanlı bir **MCP (Model Context Protocol)** sunucusu sunar. Ayrıca web arayüzünde sağ alt köşeden açılabilen bir **Klinik AI Asistanı** sohbet penceresi bulunur.
+
+### Mimari ve Güvenlik
+- **Ortak Servis Katmanı:** Tüm MCP araçları ve site içi AI asistanı, MVC sayfaları ve REST API ile birebir aynı servis katmanını (`IKlinikRaporServisi` ve `IRandevuServisi`) kullanır.
+- **Yetkilendirme ve Veri İzolasyonu:** `/mcp` uç noktası `McpYetki` politikası (Cookie veya `POST /api/hesap/token` ile alınan süreli `Bearer` token) ile korunur; yetkisiz istekler `401 Unauthorized` döner. Araçlar `IHttpContextAccessor` üzerinden giriş yapan kullanıcıyı doğrular ve veri izolasyonu uygular.
+
+### Sunulan MCP Araçları
+
+| Araç Adı | Tür | Parametreler | Açıklama |
+| :--- | :--- | :--- | :--- |
+| `hizmetleri_listele` | Okuma | — | Klinikte sunulan hizmetleri (ID, süre, ücret) listeler |
+| `uygun_saatler` | Okuma | `hizmetId`, `tarih` (`YYYY-AA-GG`) | Seçilen hizmet ve tarih için müsait hekimleri ve boş saatleri döner |
+| `asi_takvimi` | Okuma | `hayvanAdi` | Kullanıcının yetkili olduğu evcil hayvanın geçmiş ve yaklaşan aşılarını getirir |
+| `randevularim` | Okuma | — | Kullanıcının rolüne göre (Üye/Veteriner/Admin) randevuları listeler |
+| `randevu_olustur` | **Veri Yazma** | `hayvanAdi`, `veterinerId`, `hizmetId`, `tarihSaat` | Mesai ve çakışma kontrollerinden geçirerek `Bekliyor` durumunda randevu oluşturur |
+
+### MCP Inspector Test Ekran Görüntüsü
+
+![MCP Inspector Testi](docs/images/mcp-inspector.png)
+
+### Site İçi Yapay Zekâ Sohbet Penceresi
+
+![Klinik AI Asistanı](docs/images/ai-chatbot.png)
 
 ---
 

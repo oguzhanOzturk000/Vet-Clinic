@@ -1,0 +1,46 @@
+<div id="vetChatbotWrapper" class="vet-chatbot-wrapper">
+    @* Açılır Sohbet Penceresi *@
+    <div id="vetChatbotPanel" class="vet-chatbot-panel card shadow-lg d-none" role="dialog" aria-label="Klinik Yapay Zekâ Asistanı">
+        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center py-2 px-3">
+            <div>
+                <div class="fw-semibold">🐾 Klinik AI Asistanı</div>
+                <small id="vetChatbotMod" class="opacity-75">Çevrimiçi</small>
+            </div>
+            <button type="button" id="vetChatbotCloseBtn" class="btn-close btn-close-white btn-sm" aria-label="Kapat"></button>
+        </div>
+
+        <div id="vetChatbotMessages" class="card-body vet-chatbot-messages">
+            <div class="vet-msg vet-msg-bot">
+                Merhaba! Klinik hizmetleri, uygun randevu saatleri, aşı takvimi veya yeni randevu oluşturma konularında bana sorabilirsiniz.
+            </div>
+        </div>
+
+        <div class="vet-chatbot-quick px-2 py-1 border-top bg-light d-flex flex-wrap gap-1">
+            <button type="button" class="btn btn-outline-secondary btn-sm vet-quick-btn" data-msg="Hizmetler neler?">Hizmetler</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm vet-quick-btn" data-msg="Yarın uygun saatler neler?">Uygun Saatler</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm vet-quick-btn" data-msg="Aşı takvimi">Aşı Takvimi</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm vet-quick-btn" data-msg="Randevularım neler?">Randevularım</button>
+        </div>
+
+        <form id="vetChatbotForm" class="card-footer p-2 bg-white">
+            <div class="input-group input-group-sm">
+                <input type="text"
+                       id="vetChatbotInput"
+                       class="form-control"
+                       placeholder="Mesajınızı yazın..."
+                       maxlength="500"
+                       autocomplete="off" />
+                <button type="submit" id="vetChatbotSendBtn" class="btn btn-primary">Gönder</button>
+            </div>
+        </form>
+    </div>
+
+    @* Sağ Alt Yüzen Aç/Kapa Butonu *@
+    <button type="button"
+            id="vetChatbotToggleBtn"
+            class="btn btn-primary rounded-pill shadow-lg vet-chatbot-toggle px-3 py-2"
+            aria-expanded="false"
+            aria-controls="vetChatbotPanel">
+        💬 AI Asistan
+    </button>
+</div>

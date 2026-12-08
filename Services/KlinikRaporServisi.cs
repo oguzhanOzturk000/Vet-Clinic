@@ -229,4 +229,127 @@ public class KlinikRaporServisi : IKlinikRaporServisi
             ))
             .FirstOrDefaultAsync();
     }
+
+    // 6. Klinikte sunulan tüm hizmetlerin özet listesi
+    public async Task<List<HizmetOzetDto>> TumHizmetleriGetirAsync()
+    {
+        return await _context.Hizmetler
+            .AsNoTracking()
+            .OrderBy(h => h.Ad)
+            .Select(h => new HizmetOzetDto(h.Id, h.Ad, h.SureDakika, h.Ucret))
+            .ToListAsync();
+    }
+
+    // 7. Kullanıcının erişebileceği evcil hayvanları listele (IDOR korumalı)
+    public async Task<List<EvcilHayvanOzetDto>> KullaniciHayvanlariniGetirAsync(
+        string? aktifKullaniciId, bool yetkiliPersonelMi)
+    {
+        var sorgu = _context.EvcilHayvanlar.AsNoTracking().AsQueryable();
+
+        if (!yetkiliPersonelMi)
+        {
+            sorgu = sorgu.Where(e => e.SahipId == aktifKullaniciId);
+        }
+
+        return await sorgu
+            .OrderBy(e => e.Ad)
+            .Select(e => new EvcilHayvanOzetDto(e.Id, e.Ad, e.Tur, e.Irk, e.Kilo))
+            .ToListAsync();
+    }
+
+    // 8. Hayvan adına göre yalnızca kullanıcının yetkili olduğu kaydı bul
+    public async Task<HayvanAramaSonucu> HayvanBulAdIleAsync(
+        string hayvanAdi, string? aktifKullaniciId, bool yetkiliPersonelMi)
+    {
+        if (string.IsNullOrWhiteSpace(hayvanAdi))
+        {
+            return new HayvanAramaSonucu(false, "Lütfen bir evcil hayvan adı belirtin.");
+        }
+
+        var aranan = hayvanAdi.Trim();
+        var sorgu = _context.EvcilHayvanlar.AsNoTracking().AsQueryable();
+
+        if (!yetkiliPersonelMi)
+        {
+            sorgu = sorgu.Where(e => e.SahipId == aktifKullaniciId);
+        }
+
+        var adaylar = await sorgu
+            .Select(e => new { e.Id, e.Ad })
+            .ToListAsync();
+
+        var tamEslesme = adaylar
+            .Where(e => string.Equals(e.Ad, aranan, StringComparison.CurrentCultureIgnoreCase))
+            .ToList();
+
+        if (tamEslesme.Count == 1)
+        {
+            return new HayvanAramaSonucu(true, null, tamEslesme[0].Id, tamEslesme[0].Ad);
+        }
+
+        var kismiEslesme = adaylar
+            .Where(e => e.Ad.Contains(aranan, StringComparison.CurrentCultureIgnoreCase))
+            .ToList();
+
+        if (kismiEslesme.Count == 1)
+        {
+            return new HayvanAramaSonucu(true, null, kismiEslesme[0].Id, kismiEslesme[0].Ad);
+        }
+
+        if (tamEslesme.Count > 1 || kismiEslesme.Count > 1)
+        {
+            var eslesenAdlar = string.Join(", ", (tamEslesme.Count > 1 ? tamEslesme : kismiEslesme).Select(e => $"{e.Ad} (ID: {e.Id})"));
+            return new HayvanAramaSonucu(false, $"'{aranan}' ile eşleşen birden fazla kayıt bulundu: {eslesenAdlar}.");
+        }
+
+        return new HayvanAramaSonucu(false, $"Hesabınıza kayıtlı '{aranan}' adında bir evcil hayvan bulunamadı.");
+    }
+
+    // 9. Hayvan adıyla aşı takvimini getir (mevcut AsiTakvimiGetirAsync metodunu yeniden kullanır)
+    public async Task<AsiTakvimiSorguSonucu> AsiTakvimiGetirAdIleAsync(
+        string hayvanAdi, string? aktifKullaniciId, bool yetkiliPersonelMi)
+    {
+        var arama = await HayvanBulAdIleAsync(hayvanAdi, aktifKullaniciId, yetkiliPersonelMi);
+        if (!arama.Bulundu || !arama.EvcilHayvanId.HasValue)
+        {
+            return new AsiTakvimiSorguSonucu(Bulundu: false, Yetkili: true, Veri: null, HataMesaji: arama.HataMesaji);
+        }
+
+        return await AsiTakvimiGetirAsync(arama.EvcilHayvanId.Value, aktifKullaniciId, yetkiliPersonelMi);
+    }
+
+    // 10. Kullanıcının kendi rolüne göre randevularını getir
+    public async Task<List<RandevuOzetDto>> KullaniciRandevulariniGetirAsync(
+        string? aktifKullaniciId, bool adminMi, bool veterinerMi)
+    {
+        var sorgu = _context.Randevular.AsNoTracking().AsQueryable();
+
+        if (adminMi)
+        {
+            // Admin tüm randevuları görür
+        }
+        else if (veterinerMi)
+        {
+            sorgu = sorgu.Where(r => r.Veteriner!.KullaniciId == aktifKullaniciId);
+        }
+        else
+        {
+            sorgu = sorgu.Where(r => r.EvcilHayvan!.SahipId == aktifKullaniciId);
+        }
+
+        return await sorgu
+            .OrderByDescending(r => r.RandevuTarihi)
+            .Take(20)
+            .Select(r => new RandevuOzetDto(
+                r.Id,
+                r.RandevuTarihi,
+                r.SureDakika,
+                r.Ucret,
+                r.Durum.ToString(),
+                r.EvcilHayvan!.Ad,
+                r.Veteriner!.AdSoyad,
+                r.Hizmet!.Ad
+            ))
+            .ToListAsync();
+    }
 }
