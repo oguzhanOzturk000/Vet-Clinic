@@ -176,11 +176,11 @@ Uygulama, `ModelContextProtocol.AspNetCore` paketi ile `/mcp` uç noktasında St
 
 ### MCP Inspector Test Ekran Görüntüsü
 
-![MCP Inspector Testi](docs/images/mcp-inspector.png)
+![MCP Inspector Testi](docs/images/MCP-inspector.png)
 
 ### Site İçi Yapay Zekâ Sohbet Penceresi
 
-![Klinik AI Asistanı](docs/images/ai-chatbot.png)
+![Klinik AI Asistanı](docs/images/AI-chatbot.png)
 
 ---
 
