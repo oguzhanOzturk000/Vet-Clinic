@@ -49,13 +49,35 @@ body {
 
 .vet-chatbot-panel {
     width: 360px;
+    height: 480px;
     max-width: calc(100vw - 32px);
+    max-height: calc(100vh - 96px);
     border-radius: 14px;
     overflow: hidden;
+    transition: width 0.22s ease, height 0.22s ease;
+}
+
+.vet-chatbot-panel.vet-chatbot-expanded {
+    width: 700px;
+    height: min(740px, calc(100vh - 96px));
+}
+
+.vet-header-btn {
+    color: rgba(255, 255, 255, 0.85);
+    padding: 3px 6px;
+    line-height: 1;
+    border-radius: 6px;
+}
+
+.vet-header-btn:hover,
+.vet-header-btn:focus {
+    color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.18);
 }
 
 .vet-chatbot-messages {
-    height: 310px;
+    flex: 1 1 auto;
+    min-height: 180px;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
@@ -69,9 +91,15 @@ body {
     padding: 8px 12px;
     border-radius: 12px;
     font-size: 0.9rem;
-    line-height: 1.4;
+    line-height: 1.45;
     white-space: pre-line;
     word-break: break-word;
+}
+
+.vet-chatbot-expanded .vet-msg {
+    max-width: 78%;
+    font-size: 0.95rem;
+    padding: 10px 14px;
 }
 
 .vet-msg-bot {
@@ -96,4 +124,27 @@ body {
 .vet-chatbot-quick .btn {
     font-size: 0.74rem;
     padding: 2px 8px;
+}
+
+/* Genel Tema Cilası */
+body {
+    background-color: #f6f8fb;
+}
+
+.vet-hero {
+    background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 55%, #084298 100%);
+}
+
+.vet-card-hover {
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.vet-card-hover:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 0.5rem 1.25rem rgba(13, 110, 253, 0.12) !important;
+}
+
+.navbar .nav-link.active-nav {
+    font-weight: 600;
+    color: #0d6efd !important;
 }

@@ -1,70 +1,100 @@
-﻿<!DOCTYPE html>
-<html lang="en">
+﻿@{
+    var aktifController = ViewContext.RouteData.Values["controller"]?.ToString();
+
+    string rolMetni = User.IsInRole("Admin") ? "Admin"
+                    : User.IsInRole("Veteriner") ? "Veteriner"
+                    : "Üye";
+
+    string rolRozetSinifi = User.IsInRole("Admin") ? "bg-danger"
+                          : User.IsInRole("Veteriner") ? "bg-info text-dark"
+                          : "bg-secondary";
+}
+<!DOCTYPE html>
+<html lang="tr">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Vet_Clinic</title>
-    <script type="importmap"></script>
+    <title>@ViewData["Title"] - Vet-Clinic</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/Vet_Clinic.styles.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/Vet-Clinic.styles.css" asp-append-version="true" />
 </head>
-<body>
+<body class="d-flex flex-column min-vh-100">
     <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">Vet_Clinic</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
+        <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom shadow-sm mb-4">
+            <div class="container">
+                <a class="navbar-brand fw-bold text-primary" asp-controller="Home" asp-action="Index">
+                    🐾 Vet-Clinic
+                </a>
+
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#anaMenu"
+                        aria-controls="anaMenu" aria-expanded="false" aria-label="Menüyü aç">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                   <ul class="navbar-nav flex-grow-1">
+
+                <div class="collapse navbar-collapse" id="anaMenu">
+                    @* Sol Taraf: Rol Bazlı Sayfa Linkleri *@
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
+                            <a class="nav-link @(aktifController == "Home" ? "active-nav" : "")"
+                               asp-controller="Home" asp-action="Index">Ana Sayfa</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-controller="Hizmet" asp-action="Index">Hizmetler</a>
+                            <a class="nav-link @(aktifController == "Hizmet" ? "active-nav" : "")"
+                               asp-controller="Hizmet" asp-action="Index">Hizmetler</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-controller="Veteriner" asp-action="Index">Veterinerler</a>
+                            <a class="nav-link @(aktifController == "Veteriner" ? "active-nav" : "")"
+                               asp-controller="Veteriner" asp-action="Index">Veterinerler</a>
                         </li>
+
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="EvcilHayvan" asp-action="Index">Evcil Hayvanlar</a>
+                                <a class="nav-link @(aktifController == "EvcilHayvan" ? "active-nav" : "")"
+                                   asp-controller="EvcilHayvan" asp-action="Index">Evcil Hayvanlar</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Randevu" asp-action="Index">Randevular</a>
+                                <a class="nav-link @(aktifController == "AsiKaydi" ? "active-nav" : "")"
+                                   asp-controller="AsiKaydi" asp-action="Index">Aşı Kayıtları</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @(aktifController == "Randevu" ? "active-nav" : "")"
+                                   asp-controller="Randevu" asp-action="Index">Randevular</a>
+                            </li>
+                        }
+
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link fw-semibold text-primary @(aktifController == "Admin" ? "active-nav" : "")"
+                                   asp-controller="Admin" asp-action="Index">🛠️ Admin Paneli</a>
                             </li>
                         }
                     </ul>
-                    <ul class="navbar-nav ms-auto align-items-center">
+
+                    @* Sağ Taraf: Oturum ve Kullanıcı Bilgisi *@
+                    <ul class="navbar-nav align-items-lg-center gap-2">
                         @if (User.Identity?.IsAuthenticated == true)
                         {
-                            var rolRozet = User.IsInRole("Admin") ? "Admin"
-                                         : User.IsInRole("Veteriner") ? "Veteriner"
-                                         : "Üye";
-                            <li class="nav-item me-2">
-                                <span class="navbar-text text-dark">
-                                    @User.Identity.Name
-                                    <span class="badge bg-secondary ms-1">@rolRozet</span>
-                                </span>
+                            <li class="nav-item d-flex align-items-center gap-2">
+                                <span class="badge @rolRozetSinifi">@rolMetni</span>
+                                <span class="small text-muted fw-semibold">@User.Identity.Name</span>
                             </li>
                             <li class="nav-item">
                                 <form asp-controller="Hesap" asp-action="Cikis" method="post" class="d-inline">
                                     @Html.AntiForgeryToken()
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">Çıkış Yap</button>
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Çıkış Yap</button>
                                 </form>
                             </li>
                         }
                         else
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Hesap" asp-action="Giris">Giriş Yap</a>
+                                <a class="btn btn-outline-primary btn-sm" asp-controller="Hesap" asp-action="Giris">Giriş Yap</a>
                             </li>
                             <li class="nav-item">
-                                <a class="btn btn-sm btn-primary ms-2" asp-controller="Hesap" asp-action="Kayit">Kayıt Ol</a>
+                                <a class="btn btn-primary btn-sm" asp-controller="Hesap" asp-action="Kayit">Kayıt Ol</a>
                             </li>
                         }
                     </ul>
@@ -72,31 +102,20 @@
             </div>
         </nav>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @if (TempData["Basari"] is string basariMesaji)
-            {
-                <div class="alert alert-success alert-dismissible fade show" role="alert">
-                    @basariMesaji
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
-                </div>
-            }
-            @if (TempData["Hata"] is string hataMesaji)
-            {
-                <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                    @hataMesaji
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
-                </div>
-            }
+
+    <div class="container flex-grow-1">
+        <main role="main" class="pb-4">
             @RenderBody()
         </main>
     </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - Vet_Clinic - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+    <footer class="border-top bg-white text-muted py-3 mt-auto">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center small">
+            <span>&copy; @DateTime.Now.Year — Vet-Clinic Veteriner Kliniği Randevu ve Hasta Takip Sistemi</span>
+            <span>ASP.NET Core MVC · PostgreSQL · MCP</span>
         </div>
     </footer>
+
     <partial name="_ChatbotWidget" />
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>

@@ -194,21 +194,31 @@ public class KlinikRaporServisi : IKlinikRaporServisi
 
     // 4. Hizmet türüne göre randevu sayısı ve ciro raporu (LINQ projeksiyonu)
     public async Task<List<HizmetCiroRaporuDto>> HizmetCiroRaporuGetirAsync()
-    {
-        return await _context.Hizmetler
-            .AsNoTracking()
-            .Select(h => new HizmetCiroRaporuDto(
-                h.Id,
-                h.Ad,
-                h.Randevular.Count(r => r.Durum != RandevuDurumu.Reddedildi),
-                h.Randevular.Count(r => r.Durum == RandevuDurumu.Tamamlandi),
-                h.Randevular
-                    .Where(r => r.Durum == RandevuDurumu.Onaylandi || r.Durum == RandevuDurumu.Tamamlandi)
-                    .Sum(r => (decimal?)r.Ucret) ?? 0m
-            ))
-            .OrderByDescending(x => x.ToplamCiro)
-            .ThenBy(x => x.HizmetAdi)
-            .ToListAsync();
+{
+    var veriler = await _context.Hizmetler
+        .AsNoTracking()
+        .Select(h => new
+        {
+            h.Id,
+            h.Ad,
+            ToplamRandevuSayisi = h.Randevular.Count(r => r.Durum != RandevuDurumu.Reddedildi),
+            TamamlananRandevuSayisi = h.Randevular.Count(r => r.Durum == RandevuDurumu.Tamamlandi),
+            ToplamCiro = h.Randevular
+                .Where(r => r.Durum == RandevuDurumu.Onaylandi || r.Durum == RandevuDurumu.Tamamlandi)
+                .Sum(r => (decimal?)r.Ucret) ?? 0m
+        })
+        .ToListAsync();
+
+    return veriler
+        .OrderByDescending(x => x.ToplamCiro)
+        .ThenBy(x => x.Ad)
+        .Select(x => new HizmetCiroRaporuDto(
+            x.Id,
+            x.Ad,
+            x.ToplamRandevuSayisi,
+            x.TamamlananRandevuSayisi,
+            x.ToplamCiro))
+        .ToList();
     }
 
     // 5. Oluşturulan tek bir randevunun özet DTO'sunu getir

@@ -1,8 +1,153 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model Vet_Clinic.ViewModels.AnaSayfaViewModel
+@{
+    ViewData["Title"] = "Ana Sayfa";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+@* Hero Bölümü *@
+<section class="vet-hero rounded-4 p-4 p-md-5 mb-5 text-white shadow-sm">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+            <span class="badge bg-light text-primary fw-semibold mb-3 px-3 py-2 rounded-pill">
+                🐾 Veteriner Kliniği Randevu &amp; Hasta Takip Sistemi
+            </span>
+            <h1 class="display-5 fw-bold mb-3">Minik Dostlarınız İçin Güvenilir Sağlık Takibi</h1>
+            <p class="lead opacity-90 mb-4">
+                Online randevu alın, geçmiş ve yaklaşan aşı takvimini takip edin, uzman veteriner hekim kadromuzun uygun saatlerini anında sorgulayın.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <a asp-controller="Admin" asp-action="Index" class="btn btn-light btn-lg fw-semibold text-primary">
+                            🛠️ Admin Paneline Git
+                        </a>
+                    }
+                    <a asp-controller="Randevu" asp-action="Index" class="btn btn-warning btn-lg fw-semibold text-dark">
+                        📅 Randevularım
+                    </a>
+                    <a asp-controller="EvcilHayvan" asp-action="Index" class="btn btn-outline-light btn-lg">
+                        🐶 Evcil Hayvanlarım
+                    </a>
+                }
+                else
+                {
+                    <a asp-controller="Hesap" asp-action="Kayit" class="btn btn-warning btn-lg fw-semibold text-dark">
+                        Hemen Üye Ol
+                    </a>
+                    <a asp-controller="Hesap" asp-action="Giris" class="btn btn-outline-light btn-lg">
+                        Giriş Yap
+                    </a>
+                }
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="bg-white bg-opacity-10 rounded-4 p-4 border border-white border-opacity-25">
+                <h5 class="fw-semibold mb-3">🕒 Klinik Bilgileri</h5>
+                <ul class="list-unstyled mb-0 small d-grid gap-2">
+                    <li><strong>Çalışma Saatleri:</strong> Hafta içi 09:00 – 18:00</li>
+                    <li><strong>Aktif Hizmet Sayısı:</strong> @Model.ToplamHizmetSayisi farklı işlem</li>
+                    <li><strong>Uzman Kadro:</strong> @Model.ToplamVeterinerSayisi veteriner hekim</li>
+                    <li><strong>AI Asistan:</strong> Sağ alt köşeden 7/24 soru &amp; randevu desteği</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+@* Öne Çıkan Hizmetler *@
+<section class="mb-5">
+    <div class="d-flex justify-content-between align-items-end mb-3">
+        <div>
+            <h3 class="fw-bold mb-1">🩺 Klinik Hizmetlerimiz</h3>
+            <p class="text-muted mb-0">Şeffaf süre ve ücretlendirme ile profesyonel veteriner bakımı</p>
+        </div>
+        <a asp-controller="Hizmet" asp-action="Index" class="btn btn-outline-primary btn-sm">Tüm Hizmetler →</a>
+    </div>
+
+    @if (!Model.Hizmetler.Any())
+    {
+        <div class="alert alert-light border text-muted">Henüz tanımlı klinik hizmeti bulunmuyor.</div>
+    }
+    else
+    {
+        <div class="row g-3">
+            @foreach (var h in Model.Hizmetler)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="card h-100 border-0 shadow-sm vet-card-hover">
+                        <div class="card-body d-flex flex-column justify-content-between">
+                            <div>
+                                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                                    <h5 class="card-title fw-semibold mb-0">@h.Ad</h5>
+                                    <span class="badge bg-primary-subtle text-primary">@h.SureDakika dk</span>
+                                </div>
+                                <p class="text-muted small mb-3">Uzman hekimlerimiz tarafından randevulu olarak uygulanır.</p>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                                <span class="fs-5 fw-bold text-success">@h.Ucret.ToString("N2") ₺</span>
+                                <a asp-controller="Randevu" asp-action="Create" class="btn btn-sm btn-outline-primary">Randevu Al</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</section>
+
+@* Veteriner Hekimlerimiz *@
+<section class="mb-4">
+    <div class="d-flex justify-content-between align-items-end mb-3">
+        <div>
+            <h3 class="fw-bold mb-1">👨‍⚕️ Veteriner Hekimlerimiz</h3>
+            <p class="text-muted mb-0">Alanında uzman hekimlerimiz ve mesai saatleri</p>
+        </div>
+        <a asp-controller="Veteriner" asp-action="Index" class="btn btn-outline-primary btn-sm">Tüm Hekimler →</a>
+    </div>
+
+    @if (!Model.Veterinerler.Any())
+    {
+        <div class="alert alert-light border text-muted">Henüz kayıtlı veteriner hekim bulunmuyor.</div>
+    }
+    else
+    {
+        <div class="row g-3">
+            @foreach (var v in Model.Veterinerler)
+            {
+                <div class="col-md-6 col-lg-3">
+                    <div class="card h-100 border-0 shadow-sm vet-card-hover">
+                        <div class="card-body">
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <span class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center fw-bold"
+                                      style="width: 38px; height: 38px;">
+                                    @v.AdSoyad[0]
+                                </span>
+                                <div>
+                                    <h6 class="fw-bold mb-0">@v.AdSoyad</h6>
+                                    <small class="text-muted">@v.UzmanlikAlani</small>
+                                </div>
+                            </div>
+                            <div class="small text-muted mb-2">
+                                🕒 Mesai: <strong>@v.MesaiBaslangic – @v.MesaiBitis</strong>
+                            </div>
+                            @if (v.Hizmetler.Any())
+                            {
+                                <div class="d-flex flex-wrap gap-1 mt-2">
+                                    @foreach (var hAd in v.Hizmetler.Take(3))
+                                    {
+                                        <span class="badge bg-light text-dark border">@hAd</span>
+                                    }
+                                    @if (v.Hizmetler.Count > 3)
+                                    {
+                                        <span class="badge bg-light text-muted border">+@(v.Hizmetler.Count - 3)</span>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</section>

@@ -1,0 +1,214 @@
+@model Vet_Clinic.ViewModels.AdminPanelViewModel
+@using Vet_Clinic.Models
+@{
+    ViewData["Title"] = "Admin Paneli";
+    var enYuksekCiro = Model.HizmetCiroRaporu.Any() ? Model.HizmetCiroRaporu.Max(x => x.ToplamCiro) : 0m;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="fw-bold mb-0">🛠️ Klinik Yönetim Paneli</h2>
+        <small class="text-muted">Genel istatistikler, bekleyen onaylar ve hizmet bazlı ciro raporu</small>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-controller="Hizmet" asp-action="Index" class="btn btn-outline-primary btn-sm">Hizmetler</a>
+        <a asp-controller="Veteriner" asp-action="Index" class="btn btn-outline-primary btn-sm">Veterinerler</a>
+        <a asp-controller="EvcilHayvan" asp-action="Index" class="btn btn-outline-primary btn-sm">Evcil Hayvanlar</a>
+        <a asp-controller="AsiKaydi" asp-action="Index" class="btn btn-outline-primary btn-sm">Aşı Kayıtları</a>
+        <a asp-controller="Randevu" asp-action="Index" class="btn btn-primary btn-sm">Tüm Randevular</a>
+    </div>
+</div>
+
+@if (TempData["Basari"] is string basariMesaji)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @basariMesaji
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+    </div>
+}
+@if (TempData["Hata"] is string hataMesaji)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @hataMesaji
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+    </div>
+}
+
+@* Özet KPI Kartları *@
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100 border-start border-4 border-warning">
+            <div class="card-body">
+                <div class="text-muted small">Bekleyen Randevu</div>
+                <div class="fs-3 fw-bold text-warning">@Model.BekleyenRandevuSayisi</div>
+                <div class="small text-muted">Onaylı: @Model.OnayliRandevuSayisi · Tamamlanan: @Model.TamamlananRandevuSayisi</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100 border-start border-4 border-success">
+            <div class="card-body">
+                <div class="text-muted small">Toplam Ciro (Onaylı + Tamamlanan)</div>
+                <div class="fs-3 fw-bold text-success">@Model.ToplamCiro.ToString("N2") ₺</div>
+                <div class="small text-muted">Aktif Hizmet: @Model.ToplamHizmetSayisi</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100 border-start border-4 border-primary">
+            <div class="card-body">
+                <div class="text-muted small">Kayıtlı Evcil Hayvan</div>
+                <div class="fs-3 fw-bold text-primary">@Model.ToplamEvcilHayvanSayisi</div>
+                <div class="small text-muted">Toplam Üye: @Model.ToplamUyeSayisi</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100 border-start border-4 border-info">
+            <div class="card-body">
+                <div class="text-muted small">Veteriner Hekim</div>
+                <div class="fs-3 fw-bold text-info">@Model.ToplamVeterinerSayisi</div>
+                <div class="small text-muted">
+                    <a href="/api/raporlar/hizmet-ciro" target="_blank" class="text-decoration-none">JSON Ciro API ↗</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    @* Sol Sütun: Bekleyen Randevular + Hizmet Ciro Raporu *@
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+                <h5 class="mb-0 fw-semibold">⏳ Onay Bekleyen Randevular</h5>
+                <span class="badge bg-warning text-dark">@Model.BekleyenRandevuSayisi kayıt</span>
+            </div>
+            <div class="table-responsive">
+                @if (!Model.BekleyenRandevular.Any())
+                {
+                    <div class="p-4 text-center text-muted">Onay bekleyen randevu bulunmuyor.</div>
+                }
+                else
+                {
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Tarih / Saat</th>
+                                <th>Hasta &amp; Sahip</th>
+                                <th>Hekim / Hizmet</th>
+                                <th class="text-end">Ücret</th>
+                                <th class="text-end">Hızlı İşlem</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var r in Model.BekleyenRandevular)
+                            {
+                                <tr>
+                                    <td class="text-nowrap">
+                                        <div class="fw-semibold">@r.RandevuTarihi.ToString("dd.MM.yyyy")</div>
+                                        <small class="text-muted">@r.RandevuTarihi.ToString("HH:mm")</small>
+                                    </td>
+                                    <td>
+                                        <div class="fw-semibold">@r.EvcilHayvanAdi</div>
+                                        <small class="text-muted">@r.SahipAdi</small>
+                                    </td>
+                                    <td>
+                                        <div>@r.VeterinerAdi</div>
+                                        <small class="text-muted">@r.HizmetAdi</small>
+                                    </td>
+                                    <td class="text-end text-nowrap">@r.Ucret.ToString("N2") ₺</td>
+                                    <td class="text-end text-nowrap">
+                                        <form asp-action="HizliDurumGuncelle" method="post" class="d-inline">
+                                            <input type="hidden" name="id" value="@r.Id" />
+                                            <input type="hidden" name="yeniDurum" value="@RandevuDurumu.Onaylandi" />
+                                            <button type="submit" class="btn btn-success btn-sm">Onayla</button>
+                                        </form>
+                                        <form asp-action="HizliDurumGuncelle" method="post" class="d-inline">
+                                            <input type="hidden" name="id" value="@r.Id" />
+                                            <input type="hidden" name="yeniDurum" value="@RandevuDurumu.Reddedildi" />
+                                            <button type="submit" class="btn btn-outline-danger btn-sm">Reddet</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-semibold">📊 Hizmet Bazlı Randevu ve Ciro Raporu</h5>
+            </div>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Hizmet</th>
+                            <th class="text-center">Randevu</th>
+                            <th class="text-center">Tamamlanan</th>
+                            <th style="width: 28%;">Dağılım</th>
+                            <th class="text-end">Ciro</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var h in Model.HizmetCiroRaporu)
+                        {
+                            var yuzde = enYuksekCiro > 0 ? (int)Math.Round((h.ToplamCiro / enYuksekCiro) * 100) : 0;
+                            <tr>
+                                <td class="fw-semibold">@h.HizmetAdi</td>
+                                <td class="text-center">@h.ToplamRandevuSayisi</td>
+                                <td class="text-center">@h.TamamlananRandevuSayisi</td>
+                                <td>
+                                    <div class="progress" style="height: 8px;">
+                                        <div class="progress-bar bg-primary" style="width: @yuzde%"></div>
+                                    </div>
+                                </td>
+                                <td class="text-end fw-semibold text-nowrap">@h.ToplamCiro.ToString("N2") ₺</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot class="table-light fw-bold">
+                        <tr>
+                            <td>Genel Toplam</td>
+                            <td class="text-center">@Model.HizmetCiroRaporu.Sum(x => x.ToplamRandevuSayisi)</td>
+                            <td class="text-center">@Model.HizmetCiroRaporu.Sum(x => x.TamamlananRandevuSayisi)</td>
+                            <td></td>
+                            <td class="text-end text-success">@Model.ToplamCiro.ToString("N2") ₺</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    @* Sağ Sütun: Yaklaşan Aşılar *@
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-semibold">💉 Yaklaşan Aşılar (30 Gün)</h5>
+            </div>
+            <div class="list-group list-group-flush">
+                @if (!Model.YaklasanAsilar.Any())
+                {
+                    <div class="p-4 text-center text-muted">Önümüzdeki 30 gün içinde planlı aşı dozu bulunmuyor.</div>
+                }
+                else
+                {
+                    @foreach (var asi in Model.YaklasanAsilar)
+                    {
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="fw-semibold">@asi.EvcilHayvanAdi</div>
+                                <small class="text-muted">@asi.AsiAdi</small>
+                            </div>
+                            <span class="badge bg-info text-dark">@asi.SonrakiDozTarihi.ToString("dd.MM.yyyy")</span>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>

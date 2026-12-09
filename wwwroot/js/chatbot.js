@@ -1,6 +1,10 @@
 (() => {
     const toggleBtn = document.getElementById("vetChatbotToggleBtn");
     const closeBtn = document.getElementById("vetChatbotCloseBtn");
+    const expandBtn = document.getElementById("vetChatbotExpandBtn");
+    const clearBtn = document.getElementById("vetChatbotClearBtn");
+    const iconExpand = document.getElementById("vetIconExpand");
+    const iconShrink = document.getElementById("vetIconShrink");
     const panel = document.getElementById("vetChatbotPanel");
     const messagesBox = document.getElementById("vetChatbotMessages");
     const form = document.getElementById("vetChatbotForm");
@@ -10,6 +14,9 @@
 
     if (!toggleBtn || !panel || !form) return;
 
+    const hosgeldinMesaji =
+        "Merhaba! Klinik hizmetleri, uygun randevu saatleri, aşı takvimi veya yeni randevu oluşturma konularında bana sorabilirsiniz.";
+
     function panelAcKapa(ac) {
         panel.classList.toggle("d-none", !ac);
         toggleBtn.setAttribute("aria-expanded", ac ? "true" : "false");
@@ -17,6 +24,27 @@
             input.focus();
             enAltaKaydir();
         }
+    }
+
+    function boyutDegistir(buyut) {
+        panel.classList.toggle("vet-chatbot-expanded", buyut);
+        if (expandBtn) {
+            expandBtn.setAttribute("aria-pressed", buyut ? "true" : "false");
+            expandBtn.setAttribute("title", buyut ? "Pencereyi küçült" : "Pencereyi büyüt");
+            expandBtn.setAttribute("aria-label", buyut ? "Pencereyi küçült" : "Pencereyi büyüt");
+        }
+        if (iconExpand && iconShrink) {
+            iconExpand.classList.toggle("d-none", buyut);
+            iconShrink.classList.toggle("d-none", !buyut);
+        }
+        enAltaKaydir();
+        input.focus();
+    }
+
+    function sohbetiTemizle() {
+        messagesBox.textContent = "";
+        mesajEkle(hosgeldinMesaji, "bot");
+        input.focus();
     }
 
     function enAltaKaydir() {
@@ -86,6 +114,28 @@
     });
 
     closeBtn.addEventListener("click", () => panelAcKapa(false));
+
+    if (expandBtn) {
+        expandBtn.addEventListener("click", () => {
+            const suAnBuyukMu = panel.classList.contains("vet-chatbot-expanded");
+            boyutDegistir(!suAnBuyukMu);
+        });
+    }
+
+    if (clearBtn) {
+        clearBtn.addEventListener("click", sohbetiTemizle);
+    }
+
+    // Esc tuşu: önce büyükse küçültür, normalse kapatır
+    document.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape" || panel.classList.contains("d-none")) return;
+
+        if (panel.classList.contains("vet-chatbot-expanded")) {
+            boyutDegistir(false);
+        } else {
+            panelAcKapa(false);
+        }
+    });
 
     form.addEventListener("submit", (e) => {
         e.preventDefault();

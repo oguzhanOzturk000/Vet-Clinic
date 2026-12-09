@@ -6,7 +6,34 @@
                 <div class="fw-semibold">🐾 Klinik AI Asistanı</div>
                 <small id="vetChatbotMod" class="opacity-75">Çevrimiçi</small>
             </div>
-            <button type="button" id="vetChatbotCloseBtn" class="btn-close btn-close-white btn-sm" aria-label="Kapat"></button>
+            <div class="d-flex align-items-center gap-1">
+                <button type="button"
+                        id="vetChatbotClearBtn"
+                        class="btn btn-sm vet-header-btn"
+                        title="Sohbeti temizle"
+                        aria-label="Sohbeti temizle">
+                    <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                        <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/>
+                        <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/>
+                    </svg>
+                </button>
+                <button type="button"
+                        id="vetChatbotExpandBtn"
+                        class="btn btn-sm vet-header-btn"
+                        title="Pencereyi büyüt"
+                        aria-label="Pencereyi büyüt"
+                        aria-pressed="false">
+                    @* Büyüt Simgesi *@
+                    <svg id="vetIconExpand" width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                        <path fill-rule="evenodd" d="M5.828 10.172a.5.5 0 0 0-.707 0l-4.096 4.096V11.5a.5.5 0 0 0-1 0v3.975a.5.5 0 0 0 .5.5H4.5a.5.5 0 0 0 0-1H1.732l4.096-4.096a.5.5 0 0 0 0-.707m4.344-4.344a.5.5 0 0 0 .707 0l4.096-4.096V4.5a.5.5 0 1 0 1 0V.525a.5.5 0 0 0-.5-.5H11.5a.5.5 0 0 0 0 1h2.768l-4.096 4.096a.5.5 0 0 0 0 .707"/>
+                    </svg>
+                    @* Küçült Simgesi *@
+                    <svg id="vetIconShrink" class="d-none" width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                        <path fill-rule="evenodd" d="M.172 15.828a.5.5 0 0 0 .707 0l4.096-4.096V14.5a.5.5 0 1 0 1 0v-3.975a.5.5 0 0 0-.5-.5H1.5a.5.5 0 0 0 0 1h2.768L.172 15.121a.5.5 0 0 0 0 .707M15.828.172a.5.5 0 0 0-.707 0l-4.096 4.096V1.5a.5.5 0 1 0-1 0v3.975a.5.5 0 0 0 .5.5H14.5a.5.5 0 0 0 0-1h-2.768L15.828.879a.5.5 0 0 0 0-.707"/>
+                    </svg>
+                </button>
+                <button type="button" id="vetChatbotCloseBtn" class="btn-close btn-close-white btn-sm ms-1" aria-label="Kapat"></button>
+            </div>
         </div>
 
         <div id="vetChatbotMessages" class="card-body vet-chatbot-messages">
