@@ -1,62 +1,203 @@
-@model List<Hizmet>
+@model IEnumerable<Vet_Clinic.Models.Hizmet>
 @{
     ViewData["Title"] = "Hizmetler";
+    var hizmetler = Model.OrderBy(h => h.Ad).ToList();
+
+    var ortalamaSure = hizmetler.Any() ? (int)Math.Round(hizmetler.Average(h => h.SureDakika)) : 0;
+    var enDusukUcret = hizmetler.Any() ? hizmetler.Min(h => h.Ucret) : 0m;
+    var enYuksekUcret = hizmetler.Any() ? hizmetler.Max(h => h.Ucret) : 0m;
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Klinik Hizmetleri</h2>
+@* Üst Başlık *@
+<div class="vet-page-header d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2 mb-2">🩺 Klinik Kataloğu</span>
+        <h2 class="fw-bold mb-1">Klinik Hizmetlerimiz</h2>
+        <p class="text-muted mb-0">Şeffaf süre ve ücretlendirme ile evcil dostlarınız için sunulan tüm veteriner işlemleri</p>
+    </div>
     @if (User.IsInRole("Admin"))
     {
-        <a asp-action="Ekle" class="btn btn-primary">+ Yeni Hizmet Ekle</a>
+        <a asp-action="Ekle" class="btn btn-primary px-4 py-2 rounded-3 fw-semibold shadow-sm">
+            + Yeni Hizmet Ekle
+        </a>
     }
 </div>
 
-@if (!Model.Any())
+@if (TempData["Basari"] is string basari)
 {
-    <div class="alert alert-info">
-        Henüz kayıtlı bir hizmet bulunmuyor. İlk hizmeti eklemek için yukarıdaki butonu kullanabilirsiniz.
+    <div class="alert alert-success alert-dismissible fade show rounded-3" role="alert">
+        @basari
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+    </div>
+}
+@if (TempData["Hata"] is string hata)
+{
+    <div class="alert alert-danger alert-dismissible fade show rounded-3" role="alert">
+        @hata
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+    </div>
+}
+
+@* Özet Bilgi Kartları *@
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="vet-surface-card p-3 border-start border-4 border-primary">
+            <div class="small text-muted fw-semibold">Aktif Hizmet Sayısı</div>
+            <div class="fs-3 fw-bold text-primary">@hizmetler.Count</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="vet-surface-card p-3 border-start border-4 border-info">
+            <div class="small text-muted fw-semibold">Ortalama İşlem Süresi</div>
+            <div class="fs-3 fw-bold text-info">@ortalamaSure dk</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="vet-surface-card p-3 border-start border-4 border-success">
+            <div class="small text-muted fw-semibold">Ücret Aralığı</div>
+            <div class="fs-4 fw-bold text-success pt-1">
+                @(hizmetler.Any() ? $"{enDusukUcret:N0} ₺ – {enYuksekUcret:N0} ₺" : "—")
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Filtre, Arama ve Sıralama Çubuğu *@
+<div class="vet-toolbar d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div class="d-flex flex-wrap gap-2" id="hizmetDurationFilters">
+        <button type="button" class="vet-filter-pill active" data-duration="all">Tümü (@hizmetler.Count)</button>
+        <button type="button" class="vet-filter-pill" data-duration="kisa">Hızlı (≤ 30 dk)</button>
+        <button type="button" class="vet-filter-pill" data-duration="orta">Standart (31–60 dk)</button>
+        <button type="button" class="vet-filter-pill" data-duration="uzun">Kapsamlı (&gt; 60 dk)</button>
+    </div>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+        <select id="hizmetSortSelect" class="form-select form-select-sm vet-search-input" style="width: auto;">
+            <option value="ad-asc">Ada göre (A–Z)</option>
+            <option value="ucret-asc">Ücret (Artan)</option>
+            <option value="ucret-desc">Ücret (Azalan)</option>
+            <option value="sure-asc">Süre (Kısadan Uzuna)</option>
+        </select>
+        <input type="search" id="hizmetSearchInput" class="form-control form-control-sm vet-search-input"
+               style="min-width: 210px;" placeholder="Hizmet adı ara..." />
+    </div>
+</div>
+
+@if (!hizmetler.Any())
+{
+    <div class="vet-surface-card p-5 text-center text-muted">
+        <div class="fs-2 mb-2">🩺</div>
+        <h5 class="fw-semibold text-dark">Henüz tanımlı hizmet bulunmuyor</h5>
+        <p class="mb-0">Admin hesabıyla yeni klinik hizmetleri ekleyebilirsiniz.</p>
     </div>
 }
 else
 {
-    <div class="table-responsive">
-        <table class="table table-striped table-hover align-middle">
-            <thead class="table-dark">
-                <tr>
-                    <th>Hizmet Adı</th>
-                    <th>Açıklama</th>
-                    <th>Süre</th>
-                    <th>Ücret</th>
-                    @if (User.IsInRole("Admin"))
-                    {
-                        <th class="text-end">İşlemler</th>
-                    }
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var item in Model)
-                {
-                    <tr>
-                        <td class="fw-semibold">@item.Ad</td>
-                        <td>@(string.IsNullOrWhiteSpace(item.Aciklama) ? "-" : item.Aciklama)</td>
-                        <td>@item.SureDakika dk</td>
-                        <td>@item.Ucret.ToString("N2") ₺</td>
-                        @if (User.IsInRole("Admin"))
-                        {
-                            <td class="text-end">
-                            <a asp-action="Duzenle" asp-route-id="@item.Id" class="btn btn-sm btn-warning me-1">
-                                Düzenle
+    <div class="row g-4" id="hizmetCardGrid">
+        @foreach (var h in hizmetler)
+        {
+            var sureKategori = h.SureDakika <= 30 ? "kisa" : h.SureDakika <= 60 ? "orta" : "uzun";
+            var sureRozetSinif = sureKategori == "kisa" ? "vet-badge-success"
+                               : sureKategori == "orta" ? "vet-badge-info"
+                               : "vet-badge-warning";
+
+            <div class="col-md-6 col-lg-4 vet-hizmet-item"
+                 data-duration="@sureKategori"
+                 data-ad="@h.Ad.ToLowerInvariant()"
+                 data-ucret="@h.Ucret.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                 data-sure="@h.SureDakika">
+                <div class="vet-service-card h-100 p-4 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                            <span class="vet-avatar bg-primary-subtle text-primary">🩺</span>
+                            <span class="vet-badge @sureRozetSinif">@h.SureDakika dk</span>
+                        </div>
+
+                        <h5 class="fw-bold text-dark mb-2">@h.Ad</h5>
+                        <p class="text-muted small mb-4">
+                            Uzman veteriner hekimlerimiz tarafından randevu planlaması dahilinde uygulanır.
+                        </p>
+                    </div>
+
+                    <div>
+                        <div class="d-flex justify-content-between align-items-baseline mb-3 pt-3 border-top">
+                            <span class="small text-muted fw-semibold">İşlem Ücreti</span>
+                            <span class="vet-price-tag">@h.Ucret.ToString("N2") ₺</span>
+                        </div>
+
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <a asp-controller="Randevu" asp-action="Ekle" class="btn btn-primary btn-sm rounded-3 px-3 fw-semibold">
+                                📅 Randevu Al
                             </a>
-                            <form asp-action="Sil" asp-route-id="@item.Id" method="post" class="d-inline"
-                                  onsubmit="return confirm('@item.Ad hizmetini silmek istediğinize emin misiniz?');">
-                                @Html.AntiForgeryToken()
-                                <button type="submit" class="btn btn-sm btn-danger">Sil</button>
-                            </form>
-                            </td>
-                        }
-                    </tr>
-                }
-            </tbody>
-        </table>
+
+                            <div class="d-flex gap-1">
+                                @if (User.IsInRole("Admin"))
+                                {
+                                    <a asp-action="Duzenle" asp-route-id="@h.Id" class="btn btn-outline-primary btn-sm rounded-3">Düzenle</a>
+                                    <form asp-action="Sil" asp-route-id="@h.Id" method="post" class="d-inline"
+                                          onsubmit="return confirm('Bu kaydı silmek istediğinize emin misiniz?');">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm rounded-3">Sil</button>
+                                    </form>                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
     </div>
+
+    <div id="hizmetEmptyState" class="vet-surface-card p-5 text-center text-muted d-none mt-3">
+        Arama veya süre filtresine uygun hizmet bulunamadı.
+    </div>
+}
+
+@section Scripts {
+    <script>
+        (() => {
+            const grid = document.getElementById("hizmetCardGrid");
+            const searchInput = document.getElementById("hizmetSearchInput");
+            const sortSelect = document.getElementById("hizmetSortSelect");
+            const filterBtns = document.querySelectorAll("#hizmetDurationFilters .vet-filter-pill");
+            const emptyState = document.getElementById("hizmetEmptyState");
+            if (!grid) return;
+
+            let activeDuration = "all";
+
+            function uygula() {
+                const items = Array.from(grid.querySelectorAll(".vet-hizmet-item"));
+                const q = (searchInput?.value || "").trim().toLowerCase();
+                const sortVal = sortSelect?.value || "ad-asc";
+
+                items.sort((a, b) => {
+                    if (sortVal === "ucret-asc") return parseFloat(a.dataset.ucret) - parseFloat(b.dataset.ucret);
+                    if (sortVal === "ucret-desc") return parseFloat(b.dataset.ucret) - parseFloat(a.dataset.ucret);
+                    if (sortVal === "sure-asc") return parseInt(a.dataset.sure, 10) - parseInt(b.dataset.sure, 10);
+                    return (a.dataset.ad || "").localeCompare(b.dataset.ad || "", "tr");
+                });
+
+                let gorunen = 0;
+                items.forEach(item => {
+                    grid.appendChild(item);
+                    const dur = item.dataset.duration || "";
+                    const ad = item.dataset.ad || "";
+                    const uyuyor = (activeDuration === "all" || dur === activeDuration) && (!q || ad.includes(q));
+                    item.classList.toggle("d-none", !uyuyor);
+                    if (uyuyor) gorunen++;
+                });
+
+                emptyState?.classList.toggle("d-none", gorunen > 0);
+            }
+
+            filterBtns.forEach(btn => {
+                btn.addEventListener("click", () => {
+                    filterBtns.forEach(b => b.classList.remove("active"));
+                    btn.classList.add("active");
+                    activeDuration = btn.dataset.duration || "all";
+                    uygula();
+                });
+            });
+
+            searchInput?.addEventListener("input", uygula);
+            sortSelect?.addEventListener("change", uygula);
+        })();
+    </script>
 }

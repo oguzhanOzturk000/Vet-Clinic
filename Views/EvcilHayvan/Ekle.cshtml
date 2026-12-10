@@ -3,18 +3,37 @@
     ViewData["Title"] = "Yeni Evcil Hayvan Ekle";
 }
 
-<h2 class="mb-3">Yeni Evcil Hayvan Ekle</h2>
+<div class="vet-form-shell py-2">
+    <div class="mb-3">
+        <a asp-action="Index"
+           class="btn btn-link text-decoration-none text-muted px-0 small fw-semibold">
+            ← Evcil Hayvanlara Dön
+        </a>
+    </div>
 
-<div class="row">
-    <div class="col-md-7">
-        <form asp-action="Ekle" method="post" enctype="multipart/form-data">
-            <partial name="_EvcilHayvanForm" model="Model" />
-
-            <div class="mt-3">
-                <button type="submit" class="btn btn-success">Kaydet</button>
-                <a asp-action="Index" class="btn btn-secondary">İptal</a>
+    <div class="vet-form-card">
+        <div class="vet-form-card-header d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <span class="badge bg-success-subtle text-success-emphasis rounded-pill px-3 py-2 mb-2">🐾 Yeni Hasta Profili</span>
+                <h3 class="fw-bold mb-1 text-dark">Yeni Evcil Hayvan Ekle</h3>
+                <p class="text-muted small mb-0">Evcil dostunuzun temel kimlik, kilo ve fotoğraf bilgilerini kaydederek takibe başlayın.</p>
             </div>
-        </form>
+        </div>
+
+        <div class="vet-form-card-body">
+            <form asp-action="Ekle" method="post" enctype="multipart/form-data">
+                <partial name="_EvcilHayvanForm" model="Model" />
+
+                <div class="vet-form-actions">
+                    <a asp-action="Index" class="btn btn-outline-secondary px-4 rounded-3">
+                        İptal
+                    </a>
+                    <button type="submit" class="btn btn-success px-4 rounded-3 fw-semibold shadow-sm">
+                        ✓ Evcil Hayvanı Kaydet
+                    </button>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 

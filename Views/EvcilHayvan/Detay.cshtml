@@ -1,108 +1,255 @@
 @model EvcilHayvan
 @{
     ViewData["Title"] = $"{Model.Ad} - Detay";
+    var bugun = DateOnly.FromDateTime(DateTime.Today);
+    var asilar = Model.AsiKayitlari
+        .OrderByDescending(a => a.YapildigiTarih)
+        .ToList();
+
+    var gecikmisSayisi = asilar.Count(a => a.SonrakiDozTarihi.HasValue && a.SonrakiDozTarihi.Value < bugun);
+    var yaklasanSayisi = asilar.Count(a => a.SonrakiDozTarihi.HasValue
+        && a.SonrakiDozTarihi.Value >= bugun
+        && a.SonrakiDozTarihi.Value <= bugun.AddDays(30));
+
+    static string TurEmoji(string? tur)
+    {
+        var t = (tur ?? "").Trim().ToLowerInvariant();
+        if (t.Contains("kedi")) return "🐱";
+        if (t.Contains("köpek") || t.Contains("kopek")) return "🐶";
+        if (t.Contains("kuş") || t.Contains("kus") || t.Contains("papağan") || t.Contains("muhabbet")) return "🐦";
+        if (t.Contains("tavşan") || t.Contains("tavsan")) return "🐰";
+        if (t.Contains("hamster") || t.Contains("kemirgen")) return "🐹";
+        if (t.Contains("kaplumbağa") || t.Contains("kaplumbaga")) return "🐢";
+        return "🐾";
+    }
+
+    static string YasHesapla(object? dogumTarihi)
+    {
+        DateTime? dt = dogumTarihi switch
+        {
+            DateOnly d => d.ToDateTime(TimeOnly.MinValue),
+            DateTime d => d,
+            _ => null
+        };
+        if (!dt.HasValue) return "";
+
+        var bugunTarih = DateTime.Today;
+        var ayFarki = ((bugunTarih.Year - dt.Value.Year) * 12) + bugunTarih.Month - dt.Value.Month;
+        if (bugunTarih.Day < dt.Value.Day) ayFarki--;
+
+        if (ayFarki < 0) return "";
+        return ayFarki < 12 ? $"{Math.Max(1, ayFarki)} aylık" : $"{ayFarki / 12} yaşında";
+    }
+
+    var yasMetni = YasHesapla(Model.DogumTarihi);
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>@Model.Ad — Hasta Kartı</h2>
-    <div>
-        <a asp-action="Duzenle" asp-route-id="@Model.Id" class="btn btn-warning me-1">Bilgileri Düzenle</a>
-        <a asp-action="Index" class="btn btn-secondary">Listeye Dön</a>
-    </div>
-</div>
-
-<div class="card mb-4">
-    <div class="card-body row align-items-center">
-        <div class="col-md-3 text-center mb-3 mb-md-0">
-            @if (!string.IsNullOrWhiteSpace(Model.FotografYolu))
-            {
-                <img src="@Model.FotografYolu" alt="@Model.Ad"
-                     class="img-fluid rounded shadow-sm" style="max-height: 200px;" />
-            }
-            else
-            {
-                <div class="border rounded bg-light p-4 text-muted">Fotoğraf Eklenmemiş</div>
-            }
-        </div>
-        <div class="col-md-9">
-            <dl class="row mb-0">
-                <dt class="col-sm-3">Ad</dt>
-                <dd class="col-sm-9">@Model.Ad</dd>
-
-                <dt class="col-sm-3">Tür</dt>
-                <dd class="col-sm-9">@Model.Tur</dd>
-
-                <dt class="col-sm-3">Irk</dt>
-                <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.Irk) ? "-" : Model.Irk)</dd>
-
-                <dt class="col-sm-3">Doğum Tarihi</dt>
-                <dd class="col-sm-9">@(Model.DogumTarihi.HasValue ? Model.DogumTarihi.Value.ToString("dd.MM.yyyy") : "-")</dd>
-
-                <dt class="col-sm-3">Kilo</dt>
-                <dd class="col-sm-9">@Model.Kilo.ToString("N2") kg</dd>
-            </dl>
-        </div>
-    </div>
-</div>
-
-<div class="d-flex justify-content-between align-items-center mb-2">
-    <h4>Aşı Geçmişi ve Yaklaşan Dozlar</h4>
-    <a asp-controller="AsiKaydi" asp-action="Ekle" asp-route-evcilHayvanId="@Model.Id" class="btn btn-sm btn-success">
-        + Bu Hayvana Aşı Ekle
+<div class="mb-3">
+    <a asp-action="Index" class="btn btn-link text-decoration-none text-muted px-0 small fw-semibold">
+        ← Evcil Hayvanlara Dön
     </a>
 </div>
 
-@if (!Model.AsiKayitlari.Any())
+@if (TempData["Basari"] is string basari)
 {
-    <div class="alert alert-light border">
-        Bu evcil hayvan için henüz aşı kaydı girilmemiş.
+    <div class="alert alert-success alert-dismissible fade show rounded-3" role="alert">
+        @basari
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
     </div>
 }
-else
+@if (TempData["Hata"] is string hata)
 {
-    <div class="table-responsive">
-        <table class="table table-bordered table-hover align-middle">
-            <thead class="table-light">
-                <tr>
-                    <th>Aşı Adı</th>
-                    <th>Yapıldığı Tarih</th>
-                    <th>Sonraki Doz Tarihi</th>
-                    <th class="text-end">İşlemler</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var asi in Model.AsiKayitlari)
+    <div class="alert alert-danger alert-dismissible fade show rounded-3" role="alert">
+        @hata
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+    </div>
+}
+
+@* Hasta Profil Kartı *@
+<div class="vet-surface-card mb-4">
+    <div class="p-4 p-md-4">
+        <div class="row g-4 align-items-center">
+            <div class="col-md-3 text-center">
+                @if (!string.IsNullOrWhiteSpace(Model.FotografYolu))
                 {
-                    var yaklasiyor = asi.SonrakiDozTarihi.HasValue &&
-                                     asi.SonrakiDozTarihi.Value >= DateOnly.FromDateTime(DateTime.Today);
-                    <tr>
-                        <td class="fw-semibold">@asi.AsiAdi</td>
-                        <td>@asi.YapildigiTarih.ToString("dd.MM.yyyy")</td>
-                        <td>
-                            @if (asi.SonrakiDozTarihi.HasValue)
+                    <img src="@Model.FotografYolu"
+                         alt="@Model.Ad"
+                         class="img-fluid rounded-4 shadow-sm border object-fit-cover"
+                         style="width: 190px; height: 190px;" />
+                }
+                else
+                {
+                    <div class="d-inline-flex flex-column align-items-center justify-content-center rounded-4 border"
+                         style="width: 190px; height: 190px; background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); border-color: #bfdbfe !important;">
+                        <span style="font-size: 3.4rem; line-height: 1;">@TurEmoji(Model.Tur)</span>
+                        <small class="text-muted mt-2 fw-medium">Fotoğraf yok</small>
+                    </div>
+                }
+            </div>
+
+            <div class="col-md-9">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+                    <div>
+                        <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2 mb-2">
+                            🐾 Hasta Kartı #@Model.Id
+                        </span>
+                        <h2 class="fw-bold text-dark mb-2">@Model.Ad</h2>
+                        <div class="d-flex flex-wrap gap-2">
+                            <span class="vet-badge vet-badge-info">@Model.Tur</span>
+                            <span class="vet-badge vet-badge-neutral">
+                                @(string.IsNullOrWhiteSpace(Model.Irk) ? "Irk belirtilmedi" : Model.Irk)
+                            </span>
+                            @if (!string.IsNullOrEmpty(yasMetni))
                             {
-                                <span class="badge @(yaklasiyor ? "bg-warning text-dark" : "bg-secondary")">
-                                    @asi.SonrakiDozTarihi.Value.ToString("dd.MM.yyyy")
-                                </span>
+                                <span class="vet-badge vet-badge-success">@yasMetni</span>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        <a asp-action="Duzenle" asp-route-id="@Model.Id" class="btn btn-outline-primary rounded-3 px-3 fw-semibold">
+                            ✏️ Bilgileri Düzenle
+                        </a>
+                        <a asp-controller="AsiKaydi" asp-action="Ekle" asp-route-evcilHayvanId="@Model.Id"
+                           class="btn btn-success rounded-3 px-3 fw-semibold shadow-sm">
+                            + Aşı Ekle
+                        </a>
+                    </div>
+                </div>
+
+                @* Özet Bilgi Kutucukları *@
+                <div class="row g-3 mt-1">
+                    <div class="col-sm-4">
+                        <div class="vet-pet-stat h-100">
+                            <div class="small text-muted">🎂 Doğum Tarihi</div>
+                            <div class="fw-bold text-dark mt-1">
+                                @(Model.DogumTarihi.HasValue ? Model.DogumTarihi.Value.ToString("dd.MM.yyyy") : "Belirtilmedi")
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-sm-4">
+                        <div class="vet-pet-stat h-100">
+                            <div class="small text-muted">⚖️ Güncel Kilo</div>
+                            <div class="fw-bold text-dark mt-1">@Model.Kilo.ToString("N2") kg</div>
+                        </div>
+                    </div>
+                    <div class="col-sm-4">
+                        <div class="vet-pet-stat h-100">
+                            <div class="small text-muted">💉 Aşı Özeti</div>
+                            <div class="fw-bold text-dark mt-1">
+                                @asilar.Count kayıt
+                                @if (gecikmisSayisi > 0)
+                                {
+                                    <span class="text-danger small fw-semibold ms-1">(@gecikmisSayisi gecikmiş)</span>
+                                }
+                                else if (yaklasanSayisi > 0)
+                                {
+                                    <span class="text-warning small fw-semibold ms-1">(@yaklasanSayisi yaklaşan)</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Aşı Geçmişi ve Yaklaşan Dozlar *@
+<div class="vet-surface-card">
+    <div class="p-3 p-md-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2 bg-white">
+        <div>
+            <h5 class="fw-bold text-dark mb-0">💉 Aşı Geçmişi ve Yaklaşan Dozlar</h5>
+            <small class="text-muted">@Model.Ad için kayıtlı tüm aşı uygulamaları</small>
+        </div>
+        <a asp-controller="AsiKaydi" asp-action="Ekle" asp-route-evcilHayvanId="@Model.Id"
+           class="btn btn-success btn-sm rounded-3 px-3 fw-semibold">
+            + Bu Hayvana Aşı Ekle
+        </a>
+    </div>
+
+    @if (!asilar.Any())
+    {
+        <div class="p-5 text-center text-muted">
+            <div class="fs-2 mb-2">💉</div>
+            <h6 class="fw-semibold text-dark">Henüz aşı kaydı girilmemiş</h6>
+            <p class="small mb-3">@Model.Ad için ilk aşı kaydını hemen oluşturabilirsiniz.</p>
+            <a asp-controller="AsiKaydi" asp-action="Ekle" asp-route-evcilHayvanId="@Model.Id"
+               class="btn btn-outline-success btn-sm rounded-3 px-3">
+                + İlk Aşıyı Ekle
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table vet-table mb-0">
+                <thead>
+                    <tr>
+                        <th>Aşı Adı</th>
+                        <th>Yapıldığı Tarih</th>
+                        <th>Sonraki Doz</th>
+                        <th>Durum</th>
+                        <th class="text-end">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var asi in asilar)
+                    {
+                        string rozetSinif = "vet-badge-success";
+                        string rozetMetin = "Tamamlandı";
+
+                        if (asi.SonrakiDozTarihi.HasValue)
+                        {
+                            var kalanGun = asi.SonrakiDozTarihi.Value.DayNumber - bugun.DayNumber;
+                            if (kalanGun < 0)
+                            {
+                                rozetSinif = "vet-badge-danger";
+                                rozetMetin = $"{Math.Abs(kalanGun)} gün gecikti";
+                            }
+                            else if (kalanGun <= 30)
+                            {
+                                rozetSinif = "vet-badge-warning";
+                                rozetMetin = kalanGun == 0 ? "Bugün" : $"{kalanGun} gün kaldı";
                             }
                             else
                             {
-                                <span>-</span>
+                                rozetSinif = "vet-badge-info";
+                                rozetMetin = "Planlı";
                             }
-                        </td>
-                        <td class="text-end">
-                            <a asp-controller="AsiKaydi" asp-action="Duzenle" asp-route-id="@asi.Id"
-                               class="btn btn-sm btn-warning me-1">Düzenle</a>
-                            <form asp-controller="AsiKaydi" asp-action="Sil" asp-route-id="@asi.Id"
-                                  method="post" class="d-inline"
-                                  onsubmit="return confirm('@asi.AsiAdi kaydını silmek istediğinize emin misiniz?');">
-                                @Html.AntiForgeryToken()
-                                <button type="submit" class="btn btn-sm btn-danger">Sil</button>
-                            </form>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-}
+                        }
+
+                        <tr>
+                            <td class="fw-semibold text-dark">@asi.AsiAdi</td>
+                            <td class="text-nowrap text-muted">@asi.YapildigiTarih.ToString("dd.MM.yyyy")</td>
+                            <td class="text-nowrap">
+                                @if (asi.SonrakiDozTarihi.HasValue)
+                                {
+                                    <span class="fw-semibold text-dark">@asi.SonrakiDozTarihi.Value.ToString("dd.MM.yyyy")</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </td>
+                            <td>
+                                <span class="vet-badge @rozetSinif">@rozetMetin</span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a asp-controller="AsiKaydi" asp-action="Duzenle" asp-route-id="@asi.Id"
+                                   class="btn btn-outline-primary btn-sm rounded-3 me-1">Düzenle</a>
+                                <form asp-controller="AsiKaydi" asp-action="Sil" asp-route-id="@asi.Id"
+                                      method="post" class="d-inline"
+                                      data-confirm="@($"{asi.AsiAdi} kaydını silmek istediğinize emin misiniz?")"
+                                      onsubmit="return confirm(this.dataset.confirm);">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-outline-danger btn-sm rounded-3">Sil</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

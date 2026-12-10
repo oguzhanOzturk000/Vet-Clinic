@@ -1,31 +1,47 @@
 @model AsiKaydiFormVM
 
-<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+<div asp-validation-summary="ModelOnly" class="vet-validation-summary mb-4"></div>
+
+<div class="vet-form-section-title">🐾 Hasta ve Aşı Bilgileri</div>
 
 <div class="mb-3">
-    <label asp-for="EvcilHayvanId" class="form-label"></label>
-    <select asp-for="EvcilHayvanId" asp-items="Model.EvcilHayvanlar" class="form-select">
+    <label asp-for="EvcilHayvanId" class="form-label vet-form-label"></label>
+    <select asp-for="EvcilHayvanId" asp-items="Model.EvcilHayvanlar" class="form-select vet-form-select">
         <option value="">— Evcil hayvan seçiniz —</option>
     </select>
-    <span asp-validation-for="EvcilHayvanId" class="text-danger"></span>
+    <span asp-validation-for="EvcilHayvanId" class="vet-field-error"></span>
 </div>
 
-<div class="mb-3">
-    <label asp-for="AsiAdi" class="form-label"></label>
-    <input asp-for="AsiAdi" class="form-control" placeholder="Örn: Kuduz Aşısı, Karma Aşı" />
-    <span asp-validation-for="AsiAdi" class="text-danger"></span>
+<div class="mb-4">
+    <label asp-for="AsiAdi" class="form-label vet-form-label"></label>
+    <input asp-for="AsiAdi"
+           class="form-control vet-form-control"
+           list="yayginAsilarListesi"
+           placeholder="Örn: Kuduz Aşısı, Karma Aşı, İç/Dış Parazit" />
+    <datalist id="yayginAsilarListesi">
+        <option value="Kuduz Aşısı"></option>
+        <option value="Karma Aşı"></option>
+        <option value="Lösemi Aşısı"></option>
+        <option value="Bronşin (Bordetella) Aşısı"></option>
+        <option value="İç / Dış Parazit Uygulaması"></option>
+    </datalist>
+    <div class="vet-form-hint">Listeden seçebilir veya özel aşı adını serbestçe yazabilirsiniz.</div>
+    <span asp-validation-for="AsiAdi" class="vet-field-error"></span>
 </div>
 
-<div class="row">
-    <div class="col-md-6 mb-3">
-        <label asp-for="YapildigiTarih" class="form-label"></label>
-        <input asp-for="YapildigiTarih" class="form-control" type="date" />
-        <span asp-validation-for="YapildigiTarih" class="text-danger"></span>
+<div class="vet-form-section-title">📅 Uygulama Takvimi</div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="YapildigiTarih" class="form-label vet-form-label"></label>
+        <input asp-for="YapildigiTarih" class="form-control vet-form-control" type="date" />
+        <span asp-validation-for="YapildigiTarih" class="vet-field-error"></span>
     </div>
 
-    <div class="col-md-6 mb-3">
-        <label asp-for="SonrakiDozTarihi" class="form-label"></label>
-        <input asp-for="SonrakiDozTarihi" class="form-control" type="date" />
-        <span asp-validation-for="SonrakiDozTarihi" class="text-danger"></span>
+    <div class="col-md-6">
+        <label asp-for="SonrakiDozTarihi" class="form-label vet-form-label"></label>
+        <input asp-for="SonrakiDozTarihi" class="form-control vet-form-control" type="date" />
+        <div class="vet-form-hint">Tekrar dozu planlanmadıysa boş bırakabilirsiniz.</div>
+        <span asp-validation-for="SonrakiDozTarihi" class="vet-field-error"></span>
     </div>
 </div>

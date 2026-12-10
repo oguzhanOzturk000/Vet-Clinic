@@ -1,53 +1,90 @@
 @model EvcilHayvanFormVM
 
-<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+<div asp-validation-summary="ModelOnly" class="vet-validation-summary mb-4"></div>
+
+<div class="vet-form-section-title">🐾 Kimlik Bilgileri</div>
 
 <div class="mb-3">
-    <label asp-for="Ad" class="form-label"></label>
-    <input asp-for="Ad" class="form-control" placeholder="Örn: Pamuk, Karabaş" />
-    <span asp-validation-for="Ad" class="text-danger"></span>
+    <label asp-for="Ad" class="form-label vet-form-label"></label>
+    <input asp-for="Ad" class="form-control vet-form-control" placeholder="Örn: Pamuk, Karabaş, Maviş" />
+    <span asp-validation-for="Ad" class="vet-field-error"></span>
 </div>
 
-<div class="row">
-    <div class="col-md-6 mb-3">
-        <label asp-for="Tur" class="form-label"></label>
-        <input asp-for="Tur" class="form-control" placeholder="Örn: Kedi, Köpek, Kuş" />
-        <span asp-validation-for="Tur" class="text-danger"></span>
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <label asp-for="Tur" class="form-label vet-form-label"></label>
+        <input asp-for="Tur"
+               class="form-control vet-form-control"
+               list="yayginTurlerListesi"
+               placeholder="Örn: Kedi, Köpek, Kuş" />
+        <datalist id="yayginTurlerListesi">
+            <option value="Kedi"></option>
+            <option value="Köpek"></option>
+            <option value="Kuş"></option>
+            <option value="Tavşan"></option>
+            <option value="Hamster"></option>
+            <option value="Kaplumbağa"></option>
+        </datalist>
+        <span asp-validation-for="Tur" class="vet-field-error"></span>
     </div>
 
-    <div class="col-md-6 mb-3">
-        <label asp-for="Irk" class="form-label"></label>
-        <input asp-for="Irk" class="form-control" placeholder="Örn: Tekir, Golden Retriever" />
-        <span asp-validation-for="Irk" class="text-danger"></span>
-    </div>
-</div>
-
-<div class="row">
-    <div class="col-md-6 mb-3">
-        <label asp-for="DogumTarihi" class="form-label"></label>
-        <input asp-for="DogumTarihi" class="form-control" type="date" />
-        <span asp-validation-for="DogumTarihi" class="text-danger"></span>
-    </div>
-
-    <div class="col-md-6 mb-3">
-        <label asp-for="Kilo" class="form-label"></label>
-        <input asp-for="Kilo" class="form-control" type="number" step="0.01" min="0.1" max="200" />
-        <span asp-validation-for="Kilo" class="text-danger"></span>
+    <div class="col-md-6">
+        <label asp-for="Irk" class="form-label vet-form-label"></label>
+        <input asp-for="Irk" class="form-control vet-form-control" placeholder="Örn: Tekir, Golden Retriever" />
+        <span asp-validation-for="Irk" class="vet-field-error"></span>
     </div>
 </div>
 
-<div class="mb-3">
-    <label asp-for="Fotograf" class="form-label"></label>
-    <input asp-for="Fotograf" class="form-control" type="file" accept=".jpg,.jpeg,.png,.webp" />
-    <span asp-validation-for="Fotograf" class="text-danger"></span>
-    <div class="form-text">İzin verilen formatlar: .jpg, .jpeg, .png, .webp (Maks. 2 MB)</div>
+<div class="vet-form-section-title">🩺 Fiziksel Özellikler</div>
 
-    @if (!string.IsNullOrWhiteSpace(Model.MevcutFotografYolu))
-    {
-        <div class="mt-2">
-            <small class="text-muted d-block mb-1">Mevcut Fotoğraf:</small>
-            <img src="@Model.MevcutFotografYolu" alt="Mevcut fotoğraf"
-                 class="rounded border" style="max-height: 120px;" />
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <label asp-for="DogumTarihi" class="form-label vet-form-label"></label>
+        <input asp-for="DogumTarihi" class="form-control vet-form-control" type="date" />
+        <span asp-validation-for="DogumTarihi" class="vet-field-error"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="Kilo" class="form-label vet-form-label"></label>
+        <div class="input-group">
+            <input asp-for="Kilo" class="form-control vet-form-control" type="number" step="0.01" min="0.1" max="200" placeholder="Örn: 4.50" />
+            <span class="input-group-text bg-light text-muted fw-semibold border-start-0" style="border-radius: 0 11px 11px 0; border-color: #d8e1ee;">kg</span>
         </div>
-    }
+        <span asp-validation-for="Kilo" class="vet-field-error"></span>
+    </div>
+</div>
+
+<div class="vet-form-section-title">📷 Profil Fotoğrafı</div>
+
+<div class="p-3 rounded-4 border bg-light bg-opacity-50" style="border-style: dashed !important; border-color: #cbd5e1 !important;">
+    <label asp-for="Fotograf" class="form-label vet-form-label"></label>
+    <input asp-for="Fotograf"
+           class="form-control vet-form-control"
+           type="file"
+           accept=".jpg,.jpeg,.png,.webp"
+           onchange="const f=this.files?.[0]; const p=document.getElementById('yeniFotoOnizleme'); const w=document.getElementById('yeniFotoKutu'); if(f&&p&&w){p.src=URL.createObjectURL(f); w.classList.remove('d-none');} else if(w){w.classList.add('d-none');}" />
+    <div class="vet-form-hint">İzin verilen formatlar: <strong>.jpg, .jpeg, .png, .webp</strong> (Maks. 2 MB)</div>
+    <span asp-validation-for="Fotograf" class="vet-field-error"></span>
+
+    <div class="d-flex flex-wrap gap-3 mt-3">
+        @if (!string.IsNullOrWhiteSpace(Model.MevcutFotografYolu))
+        {
+            <div class="bg-white p-2 rounded-3 border shadow-sm">
+                <small class="text-muted d-block fw-semibold mb-1" style="font-size: 0.72rem;">Mevcut Fotoğraf</small>
+                <img src="@Model.MevcutFotografYolu"
+                     alt="Mevcut fotoğraf"
+                     class="rounded-2 object-fit-cover"
+                     style="width: 110px; height: 110px;" />
+            </div>
+        }
+
+        <div id="yeniFotoKutu" class="bg-white p-2 rounded-3 border border-primary-subtle shadow-sm d-none">
+            <small class="text-primary d-block fw-semibold mb-1" style="font-size: 0.72rem;">Yeni Seçilen</small>
+            <img id="yeniFotoOnizleme"
+                 src=""
+                 alt="Yeni fotoğraf önizleme"
+                 class="rounded-2 object-fit-cover"
+                 style="width: 110px; height: 110px;" />
+        </div>
+    </div>
 </div>

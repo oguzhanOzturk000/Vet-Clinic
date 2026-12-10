@@ -1,75 +1,243 @@
-@model List<EvcilHayvan>
+@model IEnumerable<Vet_Clinic.Models.EvcilHayvan>
 @{
     ViewData["Title"] = "Evcil Hayvanlar";
+    var hayvanlar = Model.OrderBy(h => h.Ad).ToList();
+    var turler = hayvanlar
+        .Select(h => h.Tur)
+        .Where(t => !string.IsNullOrWhiteSpace(t))
+        .Distinct()
+        .OrderBy(t => t)
+        .ToList();
+
+    static string TurEmoji(string? tur)
+    {
+        var t = (tur ?? "").Trim().ToLowerInvariant();
+        if (t.Contains("kedi")) return "🐱";
+        if (t.Contains("köpek") || t.Contains("kopek")) return "🐶";
+        if (t.Contains("kuş") || t.Contains("kus") || t.Contains("papağan") || t.Contains("muhabbet")) return "🐦";
+        if (t.Contains("tavşan") || t.Contains("tavsan")) return "🐰";
+        if (t.Contains("hamster") || t.Contains("kemirgen")) return "🐹";
+        if (t.Contains("kaplumbağa") || t.Contains("kaplumbaga")) return "🐢";
+        return "🐾";
+    }
+
+    static string TarihVeYas(object? dogumTarihi)
+    {
+        DateTime? dt = dogumTarihi switch
+        {
+            DateOnly d => d.ToDateTime(TimeOnly.MinValue),
+            DateTime d => d,
+            _ => null
+        };
+        if (!dt.HasValue) return "Belirtilmedi";
+
+        var bugun = DateTime.Today;
+        var ayFarki = ((bugun.Year - dt.Value.Year) * 12) + bugun.Month - dt.Value.Month;
+        if (bugun.Day < dt.Value.Day) ayFarki--;
+
+        var yasMetni = ayFarki < 0 ? ""
+                     : ayFarki < 12 ? $"{Math.Max(1, ayFarki)} aylık"
+                     : $"{ayFarki / 12} yaş";
+
+        return string.IsNullOrEmpty(yasMetni)
+            ? dt.Value.ToString("dd.MM.yyyy")
+            : $"{yasMetni} ({dt.Value:dd.MM.yyyy})";
+    }
+
+    static string KiloMetni(object? kilo) => kilo switch
+    {
+        decimal k => $"{k:N1} kg",
+        double k => $"{k:N1} kg",
+        float k => $"{k:N1} kg",
+        int k => $"{k} kg",
+        _ => "—"
+    };
+
+    var yoneticiVeyaHekim = User.IsInRole("Admin") || User.IsInRole("Veteriner");
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Evcil Hayvanlar</h2>
+@* Üst Başlık *@
+<div class="vet-page-header d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <div>
-        <a asp-controller="AsiKaydi" asp-action="Index" class="btn btn-outline-info me-2">Tüm Aşı Kayıtları</a>
-        <a asp-action="Ekle" class="btn btn-primary">+ Yeni Evcil Hayvan Ekle</a>
+        <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2 mb-2">🐾 Hasta Profilleri</span>
+        <h2 class="fw-bold mb-1">@(yoneticiVeyaHekim ? "Kayıtlı Evcil Hayvanlar" : "Evcil Hayvanlarım")</h2>
+        <p class="text-muted mb-0">
+            @(yoneticiVeyaHekim
+                ? "Klinikte kayıtlı tüm hastaların tür, ırk, yaş ve kilo profilleri"
+                : "Kendi dostlarınızın sağlık profillerini yönetin ve hızlıca randevu alın")
+        </p>
+    </div>
+    <a asp-action="Ekle" class="btn btn-primary px-4 py-2 rounded-3 fw-semibold shadow-sm">
+        + Yeni Evcil Hayvan Ekle
+    </a>
+</div>
+
+@if (TempData["Basari"] is string basari)
+{
+    <div class="alert alert-success alert-dismissible fade show rounded-3" role="alert">
+        @basari
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+    </div>
+}
+@if (TempData["Hata"] is string hata)
+{
+    <div class="alert alert-danger alert-dismissible fade show rounded-3" role="alert">
+        @hata
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+    </div>
+}
+
+@* Özet Şerit *@
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4">
+        <div class="vet-surface-card p-3 border-start border-4 border-primary">
+            <div class="small text-muted fw-semibold">Toplam Kayıt</div>
+            <div class="fs-3 fw-bold text-primary">@hayvanlar.Count</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4">
+        <div class="vet-surface-card p-3 border-start border-4 border-info">
+            <div class="small text-muted fw-semibold">Farklı Tür</div>
+            <div class="fs-3 fw-bold text-info">@turler.Count</div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="vet-surface-card p-3 border-start border-4 border-success">
+            <div class="small text-muted fw-semibold">Hızlı Erişim</div>
+            <div class="pt-1 d-flex gap-2">
+                <a asp-controller="Randevu" asp-action="Ekle" class="btn btn-outline-success btn-sm rounded-3">📅 Randevu Al</a>
+                <a asp-controller="AsiKaydi" asp-action="Index" class="btn btn-outline-primary btn-sm rounded-3">💉 Aşı Takvimi</a>
+            </div>
+        </div>
     </div>
 </div>
 
-@if (!Model.Any())
+@* Tür Filtresi ve Arama *@
+<div class="vet-toolbar d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div class="d-flex flex-wrap gap-2" id="petTypeFilters">
+        <button type="button" class="vet-filter-pill active" data-type="all">Tümü (@hayvanlar.Count)</button>
+        @foreach (var tur in turler)
+        {
+            var adet = hayvanlar.Count(h => string.Equals(h.Tur, tur, StringComparison.OrdinalIgnoreCase));
+            <button type="button" class="vet-filter-pill" data-type="@tur.ToLowerInvariant()">
+                @TurEmoji(tur) @tur (@adet)
+            </button>
+        }
+    </div>
+    <div style="min-width: 240px;">
+        <input type="search" id="petSearchInput" class="form-control form-control-sm vet-search-input"
+               placeholder="İsim, tür veya ırk ara..." />
+    </div>
+</div>
+
+@if (!hayvanlar.Any())
 {
-    <div class="alert alert-info">
-        Henüz kayıtlı bir evcil hayvan bulunmuyor.
+    <div class="vet-surface-card p-5 text-center text-muted">
+        <div class="fs-1 mb-2">🐾</div>
+        <h5 class="fw-semibold text-dark">Henüz kayıtlı evcil hayvan bulunmuyor</h5>
+        <p class="mb-3">İlk evcil hayvan profilini oluşturarak randevu ve aşı takibine başlayabilirsiniz.</p>
+        <a asp-action="Ekle" class="btn btn-primary btn-sm px-4 rounded-3">+ Evcil Hayvan Ekle</a>
     </div>
 }
 else
 {
-    <div class="table-responsive">
-        <table class="table table-striped table-hover align-middle">
-            <thead class="table-dark">
-                <tr>
-                    <th>Fotoğraf</th>
-                    <th>Ad</th>
-                    <th>Tür / Irk</th>
-                    <th>Doğum Tarihi</th>
-                    <th>Kilo</th>
-                    <th>Aşı Sayısı</th>
-                    <th class="text-end">İşlemler</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var item in Model)
-                {
-                    <tr>
-                        <td>
-                            @if (!string.IsNullOrWhiteSpace(item.FotografYolu))
-                            {
-                                <img src="@item.FotografYolu" alt="@item.Ad"
-                                     class="rounded object-fit-cover" style="width: 48px; height: 48px;" />
-                            }
-                            else
-                            {
-                                <span class="badge bg-secondary">Yok</span>
-                            }
-                        </td>
-                        <td class="fw-semibold">@item.Ad</td>
-                        <td>@item.Tur @(string.IsNullOrWhiteSpace(item.Irk) ? "" : $"({item.Irk})")</td>
-                        <td>@(item.DogumTarihi.HasValue ? item.DogumTarihi.Value.ToString("dd.MM.yyyy") : "-")</td>
-                        <td>@item.Kilo.ToString("N2") kg</td>
-                        <td>
-                            <span class="badge bg-success">@item.AsiKayitlari.Count aşı</span>
-                        </td>
-                        <td class="text-end">
-                            <a asp-action="Detay" asp-route-id="@item.Id" class="btn btn-sm btn-info text-white me-1">
-                                Detay / Aşılar
-                            </a>
-                            <a asp-action="Duzenle" asp-route-id="@item.Id" class="btn btn-sm btn-warning me-1">
-                                Düzenle
-                            </a>
-                            <form asp-action="Sil" asp-route-id="@item.Id" method="post" class="d-inline"
-                                  onsubmit="return confirm('@item.Ad kaydını ve bağlı aşılarını silmek istediğinize emin misiniz?');">
-                                @Html.AntiForgeryToken()
-                                <button type="submit" class="btn btn-sm btn-danger">Sil</button>
-                            </form>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+    <div class="row g-4" id="petCardGrid">
+        @foreach (var h in hayvanlar)
+        {
+            var turMetni = string.IsNullOrWhiteSpace(h.Tur) ? "Diğer" : h.Tur;
+            var irkMetni = string.IsNullOrWhiteSpace(h.Irk) ? "Belirtilmedi" : h.Irk;
+
+            <div class="col-md-6 col-lg-4 vet-pet-item"
+                 data-type="@turMetni.ToLowerInvariant()"
+                 data-search="@($"{h.Ad} {turMetni} {irkMetni}".ToLowerInvariant())">
+                <div class="vet-pet-card h-100 p-4 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <div class="vet-pet-avatar">@TurEmoji(turMetni)</div>
+                            <div class="min-w-0">
+                                <h5 class="fw-bold text-dark mb-1 text-truncate">@h.Ad</h5>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <span class="vet-badge vet-badge-info">@turMetni</span>
+                                    <span class="vet-badge vet-badge-neutral">@irkMetni</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-7">
+                                <div class="vet-pet-stat h-100">
+                                    <div class="small text-muted" style="font-size: 0.72rem;">🎂 Yaş / Doğum</div>
+                                    <div class="fw-semibold text-dark small mt-1">@TarihVeYas(h.DogumTarihi)</div>
+                                </div>
+                            </div>
+                            <div class="col-5">
+                                <div class="vet-pet-stat h-100">
+                                    <div class="small text-muted" style="font-size: 0.72rem;">⚖️ Kilo</div>
+                                    <div class="fw-semibold text-dark small mt-1">@KiloMetni(h.Kilo)</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <a asp-controller="Randevu" asp-action="Ekle" class="btn btn-primary btn-sm rounded-3 px-3 fw-semibold">
+                            📅 Randevu Al
+                        </a>
+
+                        <div class="d-flex gap-1">
+                            <a asp-action="Detay" asp-route-id="@h.Id" class="btn btn-outline-secondary btn-sm rounded-3">Detay</a>
+                            <a asp-action="Duzenle" asp-route-id="@h.Id" class="btn btn-outline-primary btn-sm rounded-3">Düzenle</a>
+                            <form asp-action="Sil" asp-route-id="@h.Id" method="post" class="d-inline"
+                                  onsubmit="return confirm('Bu kaydı silmek istediğinize emin misiniz?');">
+                                <button type="submit" class="btn btn-outline-danger btn-sm rounded-3">Sil</button>
+                            </form>                        </div>
+                    </div>
+                </div>
+            </div>
+        }
     </div>
+
+    <div id="petEmptyState" class="vet-surface-card p-5 text-center text-muted d-none mt-3">
+        Seçilen filtreye uygun evcil hayvan bulunamadı.
+    </div>
+}
+
+@section Scripts {
+    <script>
+        (() => {
+            const searchInput = document.getElementById("petSearchInput");
+            const filterBtns = document.querySelectorAll("#petTypeFilters .vet-filter-pill");
+            const items = document.querySelectorAll(".vet-pet-item");
+            const emptyState = document.getElementById("petEmptyState");
+            if (!items.length) return;
+
+            let activeType = "all";
+
+            function filtrele() {
+                const q = (searchInput?.value || "").trim().toLowerCase();
+                let gorunen = 0;
+
+                items.forEach(item => {
+                    const tur = item.dataset.type || "";
+                    const text = item.dataset.search || "";
+                    const uyuyor = (activeType === "all" || tur === activeType) && (!q || text.includes(q));
+                    item.classList.toggle("d-none", !uyuyor);
+                    if (uyuyor) gorunen++;
+                });
+
+                emptyState?.classList.toggle("d-none", gorunen > 0);
+            }
+
+            filterBtns.forEach(btn => {
+                btn.addEventListener("click", () => {
+                    filterBtns.forEach(b => b.classList.remove("active"));
+                    btn.classList.add("active");
+                    activeType = btn.dataset.type || "all";
+                    filtrele();
+                });
+            });
+
+            searchInput?.addEventListener("input", filtrele);
+        })();
+    </script>
 }

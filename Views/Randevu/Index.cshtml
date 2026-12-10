@@ -1,134 +1,201 @@
-@model List<Randevu>
+@model IEnumerable<Vet_Clinic.Models.Randevu>
+@using System.Globalization
+@using Vet_Clinic.Models
 @{
     ViewData["Title"] = "Randevular";
+    var tr = new CultureInfo("tr-TR");
+    var randevular = Model.OrderByDescending(r => r.RandevuTarihi).ToList();
+
+    var bekleyen = randevular.Count(r => r.Durum == RandevuDurumu.Bekliyor);
+    var onayli = randevular.Count(r => r.Durum == RandevuDurumu.Onaylandi);
+    var tamamlanan = randevular.Count(r => r.Durum == RandevuDurumu.Tamamlandi);
+    var reddedilen = randevular.Count(r => r.Durum == RandevuDurumu.Reddedildi);
+    var personelMi = User.IsInRole("Admin") || User.IsInRole("Veteriner");
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Randevular</h2>
-    <a asp-action="Ekle" class="btn btn-primary">+ Yeni Randevu Oluştur</a>
+@* Üst Başlık *@
+<div class="vet-page-header d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2 mb-2">📅 Randevu Yönetimi</span>
+        <h2 class="fw-bold mb-1">Randevular</h2>
+        <p class="text-muted mb-0">
+            @(personelMi
+                ? "Randevu taleplerini inceleyin, onaylayın veya muayene sürecini takip edin."
+                : "Evcil hayvanlarınız için aldığınız randevuları ve onay durumlarını buradan takip edebilirsiniz.")
+        </p>
+    </div>
+    <a asp-action="Ekle" class="btn btn-primary px-4 py-2 rounded-3 fw-semibold shadow-sm">
+        + Yeni Randevu Al
+    </a>
 </div>
 
-@if (!Model.Any())
+@if (TempData["Basari"] is string basari)
 {
-    <div class="alert alert-info">
-        Henüz oluşturulmuş bir randevu bulunmuyor.
+    <div class="alert alert-success alert-dismissible fade show rounded-3" role="alert">
+        @basari
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
     </div>
 }
-else
+@if (TempData["Hata"] is string hata)
 {
-    <div class="table-responsive">
-        <table class="table table-striped table-hover align-middle">
-            <thead class="table-dark">
-                <tr>
-                    <th>Tarih / Saat</th>
-                    <th>Evcil Hayvan</th>
-                    <th>Hizmet</th>
-                    <th>Veteriner</th>
-                    <th>Süre / Ücret</th>
-                    <th>Durum</th>
-                    <th>Muayene Notu</th>
-                    <th class="text-end">İşlemler</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var item in Model)
-                {
-                    var bitis = item.RandevuTarihi.AddMinutes(item.SureDakika);
-                    var (rozetSinif, durumMetin) = item.Durum switch
-                    {
-                        RandevuDurumu.Bekliyor => ("bg-warning text-dark", "Bekliyor"),
-                        RandevuDurumu.Onaylandi => ("bg-success", "Onaylandı"),
-                        RandevuDurumu.Reddedildi => ("bg-danger", "Reddedildi"),
-                        RandevuDurumu.Tamamlandi => ("bg-primary", "Tamamlandı"),
-                        _ => ("bg-secondary", item.Durum.ToString())
-                    };
-
-                    <tr>
-                        <td class="text-nowrap">
-                            <div class="fw-semibold">@item.RandevuTarihi.ToString("dd.MM.yyyy")</div>
-                            <small class="text-muted">@item.RandevuTarihi.ToString("HH:mm") - @bitis.ToString("HH:mm")</small>
-                        </td>
-                        <td>@item.EvcilHayvan?.Ad <small class="text-muted">(@item.EvcilHayvan?.Tur)</small></td>
-                        <td>@item.Hizmet?.Ad</td>
-                        <td>@item.Veteriner?.AdSoyad</td>
-                        <td class="text-nowrap">
-                            @item.SureDakika dk<br />
-                            <small class="text-muted">@item.Ucret.ToString("N2") ₺</small>
-                        </td>
-                        <td><span class="badge @rozetSinif">@durumMetin</span></td>
-                        <td>
-                            @(string.IsNullOrWhiteSpace(item.MuayeneNotu) ? "-" : item.MuayeneNotu)
-                        </td>
-                        <td class="text-end text-nowrap">
-                            @if (User.IsInRole("Admin") || User.IsInRole("Veteriner"))
-                            {
-                                <button type="button"
-                                        class="btn btn-sm btn-outline-success me-1"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#durumModal_@item.Id">
-                                    Durum / Not
-                                </button>
-                            }
-                            <a asp-action="Duzenle" asp-route-id="@item.Id" class="btn btn-sm btn-warning me-1">
-                                Düzenle
-                            </a>
-                            <form asp-action="Sil" asp-route-id="@item.Id" method="post" class="d-inline"
-                                  onsubmit="return confirm('Bu randevuyu silmek istediğinize emin misiniz?');">
-                                @Html.AntiForgeryToken()
-                                <button type="submit" class="btn btn-sm btn-danger">Sil</button>
-                            </form>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+    <div class="alert alert-danger alert-dismissible fade show rounded-3" role="alert">
+        @hata
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
     </div>
+}
 
-    @if (User.IsInRole("Admin") || User.IsInRole("Veteriner"))
+@* Durum Sekmeleri ve Arama *@
+<div class="vet-toolbar d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <div class="d-flex flex-wrap gap-2" id="randevuStatusFilters">
+        <button type="button" class="vet-filter-pill active" data-status="all">Tümü (@randevular.Count)</button>
+        <button type="button" class="vet-filter-pill" data-status="Bekliyor">Bekliyor (@bekleyen)</button>
+        <button type="button" class="vet-filter-pill" data-status="Onaylandi">Onaylandı (@onayli)</button>
+        <button type="button" class="vet-filter-pill" data-status="Tamamlandi">Tamamlandı (@tamamlanan)</button>
+        <button type="button" class="vet-filter-pill" data-status="Reddedildi">Reddedildi (@reddedilen)</button>
+    </div>
+    <div style="min-width: 240px;">
+        <input type="search" id="randevuSearchInput" class="form-control form-control-sm vet-search-input"
+               placeholder="Hasta, hekim veya hizmet ara..." />
+    </div>
+</div>
+
+@* Modern Randevu Tablosu *@
+<div class="vet-surface-card">
+    @if (!randevular.Any())
     {
-        @* Her randevu için Onay / Red / Muayene Notu modalı *@
-        @foreach (var item in Model)
-        {
-            <div class="modal fade" id="durumModal_@item.Id" tabindex="-1" aria-hidden="true">
-                <div class="modal-dialog">
-                    <div class="modal-content">
-                        <form asp-action="DurumGuncelle" asp-route-id="@item.Id" method="post">
-                            @Html.AntiForgeryToken()
-                            <div class="modal-header">
-                                <h5 class="modal-title">Randevu Durumu &amp; Muayene Notu</h5>
-                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
-                            </div>
-                            <div class="modal-body">
-                                <p class="small text-muted mb-3">
-                                    <strong>@item.EvcilHayvan?.Ad</strong> — @item.Hizmet?.Ad
-                                    (@item.RandevuTarihi.ToString("dd.MM.yyyy HH:mm"))
-                                </p>
-
-                                <div class="mb-3">
-                                    <label class="form-label">Durum</label>
-                                    <select name="yeniDurum" class="form-select">
-                                        <option value="@RandevuDurumu.Bekliyor" selected="@(item.Durum == RandevuDurumu.Bekliyor)   ">Bekliyor</option>
-                                        <option value="@RandevuDurumu.Onaylandi" selected="@(item.Durum == RandevuDurumu.Onaylandi) ">Onaylandı</option>
-                                        <option value="@RandevuDurumu.Reddedildi" selected="@(item.Durum == RandevuDurumu.Reddedildi)   ">Reddedildi</option>
-                                        <option value="@RandevuDurumu.Tamamlandi" selected="@(item.Durum == RandevuDurumu.Tamamlandi)   ">Tamamlandı</option>
-                                    </select>
-                                </div>
-
-                                <div class="mb-3">
-                                    <label class="form-label">Muayene Notu</label>
-                                    <textarea name="muayeneNotu" class="form-control" rows="3"
-                                              placeholder="Muayene bulguları, reçete veya açıklama...">@item.MuayeneNotu</textarea>
-                                </div>
-                            </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Kapat</button>
-                                <button type="submit" class="btn btn-primary">Kaydet</button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            </div>
-        }
+        <div class="p-5 text-center text-muted">
+            <div class="fs-2 mb-2">📅</div>
+            <h5 class="fw-semibold text-dark">Henüz randevu kaydı bulunmuyor</h5>
+            <p class="mb-3">Hemen yeni bir randevu oluşturarak kliniğimizden yer ayırtabilirsiniz.</p>
+            <a asp-action="Ekle" class="btn btn-primary btn-sm px-4 rounded-3">İlk Randevuyu Al</a>
+        </div>
     }
-   
+    else
+    {
+        <div class="table-responsive">
+            <table class="table vet-table mb-0">
+                <thead>
+                    <tr>
+                        <th>Tarih &amp; Saat</th>
+                        <th>Hasta</th>
+                        <th>Hekim &amp; Hizmet</th>
+                        <th class="text-end">Ücret</th>
+                        <th>Durum</th>
+                        <th class="text-end">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody id="randevuTableBody">
+                    @foreach (var r in randevular)
+                    {
+                        var hastaAdi = r.EvcilHayvan?.Ad ?? "Belirtilmedi";
+                        var hekimAdi = r.Veteriner?.AdSoyad ?? "Belirtilmedi";
+                        var hizmetAdi = r.Hizmet?.Ad ?? "Belirtilmedi";
+
+                        var (rozetSinif, durumMetin) = r.Durum switch
+                        {
+                            RandevuDurumu.Bekliyor   => ("vet-badge-warning", "Bekliyor"),
+                            RandevuDurumu.Onaylandi  => ("vet-badge-info", "Onaylandı"),
+                            RandevuDurumu.Tamamlandi => ("vet-badge-success", "Tamamlandı"),
+                            RandevuDurumu.Reddedildi => ("vet-badge-danger", "Reddedildi"),
+                            _                        => ("vet-badge-neutral", r.Durum.ToString())
+                        };
+
+                        <tr class="vet-randevu-row"
+                            data-status="@r.Durum"
+                            data-search="@($"{hastaAdi} {hekimAdi} {hizmetAdi} {r.MuayeneNotu}".ToLowerInvariant())">
+                            <td>
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="vet-date-box">
+                                        <div class="vet-day">@r.RandevuTarihi.Day.ToString("00")</div>
+                                        <div class="vet-month">@r.RandevuTarihi.ToString("MMM", tr)</div>
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold text-dark">@r.RandevuTarihi.ToString("HH:mm")</div>
+                                        <small class="text-muted">@r.RandevuTarihi.Year · @r.SureDakika dk</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold text-dark">🐾 @hastaAdi</div>
+                                @if (!string.IsNullOrWhiteSpace(r.MuayeneNotu))
+                                {
+                                    <small class="text-muted d-block text-truncate" style="max-width: 200px;" title="@r.MuayeneNotu">
+                                        📝 @r.MuayeneNotu
+                                    </small>
+                                }
+                            </td>
+                            <td>
+                                <div class="fw-semibold text-dark">@hekimAdi</div>
+                                <small class="text-muted">@hizmetAdi</small>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <span class="fw-bold text-dark">@r.Ucret.ToString("N2") ₺</span>
+                            </td>
+                            <td>
+                                <span class="vet-badge @rozetSinif">@durumMetin</span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                @if (personelMi || r.Durum == RandevuDurumu.Bekliyor)
+                                {
+                                    <a asp-action="Duzenle" asp-route-id="@r.Id" class="btn btn-outline-primary btn-sm rounded-3">Düzenle</a>
+                                }
+                                @if (User.IsInRole("Admin") || r.Durum == RandevuDurumu.Bekliyor)
+                                {
+                                    <form asp-action="Sil" asp-route-id="@r.Id" method="post" class="d-inline"
+                                          onsubmit="return confirm('Bu kaydı silmek istediğinize emin misiniz?');">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-outline-danger btn-sm rounded-3">Sil</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div id="randevuEmptyState" class="p-4 text-center text-muted d-none">
+            Seçilen filtreye uygun randevu bulunamadı.
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const searchInput = document.getElementById("randevuSearchInput");
+            const filterBtns = document.querySelectorAll("#randevuStatusFilters .vet-filter-pill");
+            const rows = document.querySelectorAll(".vet-randevu-row");
+            const emptyState = document.getElementById("randevuEmptyState");
+            if (!rows.length) return;
+
+            let activeStatus = "all";
+
+            function filtrele() {
+                const q = (searchInput?.value || "").trim().toLowerCase();
+                let gorunen = 0;
+
+                rows.forEach(row => {
+                    const st = row.dataset.status || "";
+                    const text = row.dataset.search || "";
+                    const uyuyor = (activeStatus === "all" || st === activeStatus) && (!q || text.includes(q));
+                    row.classList.toggle("d-none", !uyuyor);
+                    if (uyuyor) gorunen++;
+                });
+
+                emptyState?.classList.toggle("d-none", gorunen > 0);
+            }
+
+            filterBtns.forEach(btn => {
+                btn.addEventListener("click", () => {
+                    filterBtns.forEach(b => b.classList.remove("active"));
+                    btn.classList.add("active");
+                    activeStatus = btn.dataset.status || "all";
+                    filtrele();
+                });
+            });
+
+            searchInput?.addEventListener("input", filtrele);
+        })();
+    </script>
 }

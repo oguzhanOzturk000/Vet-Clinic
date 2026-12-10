@@ -1,75 +1,158 @@
-@model List<Veteriner>
+@model IEnumerable<Vet_Clinic.Models.Veteriner>
 @{
     ViewData["Title"] = "Veteriner Hekimler";
+    var liste = Model.ToList();
+    var uzmanliklar = liste
+        .Select(v => v.UzmanlikAlani)
+        .Where(u => !string.IsNullOrWhiteSpace(u))
+        .Distinct()
+        .OrderBy(u => u)
+        .ToList();
+
+    static string SaatFormat(object deger)
+    {
+        var metin = deger?.ToString() ?? "";
+        return metin.Length >= 5 ? metin[..5] : metin;
+    }
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Veteriner Hekimler</h2>
+@* Üst Başlık *@
+<div class="vet-page-header d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2 mb-2">👨‍⚕️ Uzman Kadromuz</span>
+        <h2 class="fw-bold mb-1">Veteriner Hekimler</h2>
+        <p class="text-muted mb-0">Kliniğimizde görev yapan <strong>@liste.Count</strong> uzman hekim, uzmanlık alanları ve mesai saatleri</p>
+    </div>
     @if (User.IsInRole("Admin"))
     {
-    <a asp-action="Ekle" class="btn btn-primary">+ Yeni Veteriner Ekle</a>
+        <a asp-action="Ekle" class="btn btn-primary px-4 py-2 rounded-3 fw-semibold shadow-sm">
+            + Yeni Veteriner Ekle
+        </a>
     }
 </div>
 
-
-@if (!Model.Any())
+@if (TempData["Basari"] is string basari)
 {
-    <div class="alert alert-info">
-        Henüz kayıtlı bir veteriner hekim bulunmuyor.
+    <div class="alert alert-success alert-dismissible fade show rounded-3" role="alert">
+        @basari
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+    </div>
+}
+
+@* Arama ve Uzmanlık Filtre Çubuğu *@
+<div class="vet-toolbar d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div class="d-flex flex-wrap gap-2" id="docSpecialtyFilters">
+        <button type="button" class="vet-filter-pill active" data-filter="all">Tümü (@liste.Count)</button>
+        @foreach (var u in uzmanliklar)
+        {
+            <button type="button" class="vet-filter-pill" data-filter="@u.ToLowerInvariant()">@u</button>
+        }
+    </div>
+    <div style="min-width: 240px;">
+        <input type="search" id="docSearchInput" class="form-control form-control-sm vet-search-input"
+               placeholder="Hekim adı veya uzmanlık ara..." />
+    </div>
+</div>
+
+@if (!liste.Any())
+{
+    <div class="vet-surface-card p-5 text-center text-muted">
+        <div class="fs-2 mb-2">🩺</div>
+        <h5 class="fw-semibold text-dark">Henüz kayıtlı veteriner hekim yok</h5>
+        <p class="mb-0">Admin hesabıyla yeni veteriner hekim tanımlayabilirsiniz.</p>
     </div>
 }
 else
 {
-    <div class="table-responsive">
-        <table class="table table-striped table-hover align-middle">
-            <thead class="table-dark">
-                <tr>
-                    <th>Ad Soyad</th>
-                    <th>Uzmanlık Alanı</th>
-                    <th>Mesai Saatleri</th>
-                    <th>Verebildiği Hizmetler</th>
-                    @if (User.IsInRole("Admin"))
-                    {
-                        <th class="text-end">İşlemler</th>
-                    }
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var item in Model)
-                {
-                    <tr>
-                        <td class="fw-semibold">@item.AdSoyad</td>
-                        <td>@item.UzmanlikAlani</td>
-                        <td>@item.MesaiBaslangic.ToString("HH:mm") - @item.MesaiBitis.ToString("HH:mm")</td>
-                        <td>
-                            @if (item.Hizmetler.Any())
+    <div class="row g-4" id="docCardGrid">
+        @foreach (var v in liste)
+        {
+            var basHarf = !string.IsNullOrWhiteSpace(v.AdSoyad) ? v.AdSoyad.Trim()[0].ToString().ToUpper() : "V";
+            var baslangic = SaatFormat(v.MesaiBaslangic);
+            var bitis = SaatFormat(v.MesaiBitis);
+
+            <div class="col-md-6 col-lg-4 vet-doc-item"
+                 data-specialty="@(v.UzmanlikAlani?.ToLowerInvariant() ?? "")"
+                 data-search="@($"{v.AdSoyad} {v.UzmanlikAlani}".ToLowerInvariant())">
+                <div class="vet-doc-card h-100 p-4 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <div class="vet-avatar vet-avatar-lg">@basHarf</div>
+                            <div>
+                                <h5 class="fw-bold mb-1 text-dark">@v.AdSoyad</h5>
+                                <span class="vet-badge vet-badge-info">@v.UzmanlikAlani</span>
+                            </div>
+                        </div>
+
+                        <div class="vet-schedule-chip d-flex justify-content-between align-items-center mb-3">
+                            <span class="text-muted">🕒 Mesai Saatleri</span>
+                            <span class="fw-bold text-dark">@baslangic – @bitis</span>
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <a asp-controller="Randevu" asp-action="Ekle" class="btn btn-primary btn-sm rounded-3 px-3 fw-semibold">
+                            📅 Randevu Al
+                        </a>
+
+                        <div class="d-flex gap-1">
+                            @if (User.IsInRole("Admin"))
                             {
-                                @foreach (var hizmet in item.Hizmetler.OrderBy(h => h.Ad))
-                                {
-                                    <span class="badge bg-info text-dark me-1 mb-1">@hizmet.Ad</span>
-                                }
+                                <a asp-action="Duzenle" asp-route-id="@v.Id" class="btn btn-outline-primary btn-sm rounded-3">Düzenle</a>
+                                <form asp-action="Sil" asp-route-id="@v.Id" method="post" class="d-inline"
+                                      onsubmit="return confirm('Bu kaydı silmek istediğinize emin misiniz?');">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-outline-danger btn-sm rounded-3">Sil</button>
+                                    </form>                           
                             }
-                            else
-                            {
-                                <span class="text-muted">Hizmet atanmadı</span>
-                            }
-                        </td>
-                        @if (User.IsInRole("Admin"))
-                        {
-                            <td class="text-end">
-                            <a asp-action="Duzenle" asp-route-id="@item.Id" class="btn btn-sm btn-warning me-1">
-                                Düzenle
-                            </a>
-                            <form asp-action="Sil" asp-route-id="@item.Id" method="post" class="d-inline"
-                                  onsubmit="return confirm('@item.AdSoyad kaydını silmek istediğinize emin misiniz?');">
-                                @Html.AntiForgeryToken()
-                                <button type="submit" class="btn btn-sm btn-danger">Sil</button>
-                            </form>
-                            </td>
-                        }
-                    </tr>
-                }
-            </tbody>
-        </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
     </div>
+
+    <div id="docEmptyState" class="vet-surface-card p-5 text-center text-muted d-none mt-3">
+        Arama kriterlerinize uygun veteriner hekim bulunamadı.
+    </div>
+}
+
+@section Scripts {
+    <script>
+        (() => {
+            const searchInput = document.getElementById("docSearchInput");
+            const filterBtns = document.querySelectorAll("#docSpecialtyFilters .vet-filter-pill");
+            const items = document.querySelectorAll(".vet-doc-item");
+            const emptyState = document.getElementById("docEmptyState");
+            if (!items.length) return;
+
+            let activeFilter = "all";
+
+            function filtrele() {
+                const q = (searchInput?.value || "").trim().toLowerCase();
+                let gorunen = 0;
+
+                items.forEach(item => {
+                    const spec = item.dataset.specialty || "";
+                    const text = item.dataset.search || "";
+                    const uyuyor = (activeFilter === "all" || spec === activeFilter) && (!q || text.includes(q));
+                    item.classList.toggle("d-none", !uyuyor);
+                    if (uyuyor) gorunen++;
+                });
+
+                emptyState?.classList.toggle("d-none", gorunen > 0);
+            }
+
+            filterBtns.forEach(btn => {
+                btn.addEventListener("click", () => {
+                    filterBtns.forEach(b => b.classList.remove("active"));
+                    btn.classList.add("active");
+                    activeFilter = btn.dataset.filter || "all";
+                    filtrele();
+                });
+            });
+
+            searchInput?.addEventListener("input", filtrele);
+        })();
+    </script>
 }

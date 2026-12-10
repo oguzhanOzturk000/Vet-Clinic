@@ -30,6 +30,359 @@ body {
   text-align: start;
 }
 
+/* ===== Modern Üst Bar (Navbar) ===== */
+.vet-navbar {
+    position: sticky;
+    top: 0;
+    z-index: 1030;
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(226, 232, 240, 0.9);
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+    padding: 0.65rem 0;
+}
+
+.vet-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    font-weight: 800;
+    font-size: 1.15rem;
+    letter-spacing: -0.02em;
+    color: #0f172a;
+}
+
+.vet-brand:hover {
+    color: #0d6efd;
+}
+
+.vet-brand-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    background: linear-gradient(135deg, #0d6efd 0%, #2563eb 100%);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(13, 110, 253, 0.28);
+}
+
+.vet-nav-links {
+    gap: 4px;
+}
+
+.vet-navbar .nav-link {
+    color: #475569;
+    font-weight: 500;
+    font-size: 0.9rem;
+    padding: 0.45rem 0.8rem !important;
+    border-radius: 10px;
+    transition: background-color 0.16s ease, color 0.16s ease;
+    white-space: nowrap;
+}
+
+.vet-navbar .nav-link:hover {
+    background-color: #f1f5f9;
+    color: #0f172a;
+}
+
+.vet-navbar .nav-link.active-nav {
+    background-color: #eff6ff;
+    color: #0d6efd !important;
+    font-weight: 600;
+}
+
+.vet-navbar .nav-link.vet-admin-link {
+    background-color: #eef2ff;
+    color: #4338ca !important;
+    font-weight: 600;
+    border: 1px solid #e0e7ff;
+}
+
+.vet-navbar .nav-link.vet-admin-link:hover,
+.vet-navbar .nav-link.vet-admin-link.active-nav {
+    background-color: #4338ca;
+    color: #ffffff !important;
+    border-color: #4338ca;
+}
+
+/* Sağ Kullanıcı Kapsülü */
+.vet-user-capsule {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 999px;
+    padding: 4px 6px 4px 10px;
+}
+
+.vet-role-pill {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.25rem 0.6rem;
+    border-radius: 999px;
+    letter-spacing: 0.02em;
+}
+
+.vet-role-admin { background-color: #fee2e2; color: #b91c1c; }
+.vet-role-vet   { background-color: #e0f2fe; color: #0369a1; }
+.vet-role-uye   { background-color: #e2e8f0; color: #334155; }
+
+.vet-user-email {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #334155;
+    max-width: 185px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vet-logout-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border: none;
+    background-color: #ffffff;
+    color: #dc2626;
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 0.32rem 0.75rem;
+    border-radius: 999px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.vet-logout-btn:hover {
+    background-color: #dc2626;
+    color: #ffffff;
+}
+
+/* ===== Modern Sayfa & Tablo Tasarım Sistemi ===== */
+.vet-page-header {
+    background: linear-gradient(135deg, #ffffff 0%, #f0f6ff 100%);
+    border: 1px solid #e2ecfb;
+    border-radius: 16px;
+    padding: 1.5rem 1.75rem;
+}
+
+.vet-surface-card {
+    background-color: #ffffff;
+    border: 1px solid #e9eef5;
+    border-radius: 16px;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+    overflow: hidden;
+}
+
+.vet-toolbar {
+    background-color: #ffffff;
+    border: 1px solid #e9eef5;
+    border-radius: 14px;
+    padding: 0.85rem 1rem;
+}
+
+.vet-search-input {
+    border-radius: 10px;
+    border-color: #dce4f0;
+    padding-left: 0.9rem;
+}
+
+.vet-search-input:focus {
+    border-color: #0d6efd;
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.12);
+}
+
+/* Modern Tablo */
+.vet-table thead th {
+    background-color: #f8fafc;
+    color: #64748b;
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid #e9eef5;
+    padding: 0.9rem 1rem;
+}
+
+.vet-table tbody td {
+    padding: 0.95rem 1rem;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+}
+
+.vet-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.vet-table tbody tr:hover {
+    background-color: #f8fbff;
+}
+
+/* Avatar ve Tarih Kutusu */
+.vet-avatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1rem;
+    flex-shrink: 0;
+}
+
+.vet-avatar-lg {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    font-size: 1.35rem;
+    background: linear-gradient(135deg, #0d6efd 0%, #3b82f6 100%);
+    color: #ffffff;
+    box-shadow: 0 6px 14px rgba(13, 110, 253, 0.22);
+}
+
+.vet-date-box {
+    width: 52px;
+    border-radius: 12px;
+    background-color: #f0f6ff;
+    border: 1px solid #d7e6ff;
+    text-align: center;
+    padding: 4px 0;
+    line-height: 1.15;
+    flex-shrink: 0;
+}
+
+.vet-date-box .vet-day {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #0d6efd;
+}
+
+.vet-date-box .vet-month {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #475569;
+}
+
+/* Yumuşak SaaS Durum Rozetleri */
+.vet-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0.35rem 0.72rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.vet-badge::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: currentColor;
+}
+
+.vet-badge-warning { background-color: #fef3c7; color: #b45309; }
+.vet-badge-info    { background-color: #e0f2fe; color: #0369a1; }
+.vet-badge-success { background-color: #dcfce7; color: #15803d; }
+.vet-badge-danger  { background-color: #fee2e2; color: #b91c1c; }
+.vet-badge-neutral { background-color: #f1f5f9; color: #475569; }
+
+/* Filtre Sekmeleri */
+.vet-filter-pill {
+    border: 1px solid #e2e8f0;
+    background-color: #ffffff;
+    color: #475569;
+    border-radius: 999px;
+    padding: 0.35rem 0.85rem;
+    font-size: 0.83rem;
+    font-weight: 600;
+    transition: all 0.15s ease;
+}
+
+.vet-filter-pill:hover {
+    border-color: #0d6efd;
+    color: #0d6efd;
+}
+
+.vet-filter-pill.active {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+    color: #ffffff;
+}
+
+/* Hekim Kartları */
+.vet-doc-card {
+    background-color: #ffffff;
+    border: 1px solid #e9eef5;
+    border-radius: 18px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.vet-doc-card:hover {
+    transform: translateY(-4px);
+    border-color: #bfd7fe;
+    box-shadow: 0 12px 26px rgba(13, 110, 253, 0.1);
+}
+
+.vet-schedule-chip {
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.84rem;
+}
+
+/* Hizmet ve Evcil Hayvan Kartları */
+.vet-service-card,
+.vet-pet-card {
+    background-color: #ffffff;
+    border: 1px solid #e9eef5;
+    border-radius: 18px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.vet-service-card:hover,
+.vet-pet-card:hover {
+    transform: translateY(-4px);
+    border-color: #bfd7fe;
+    box-shadow: 0 12px 26px rgba(13, 110, 253, 0.1);
+}
+
+.vet-price-tag {
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: #15803d;
+    letter-spacing: -0.02em;
+}
+
+.vet-pet-stat {
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 0.55rem 0.75rem;
+}
+
+.vet-pet-avatar {
+    width: 54px;
+    height: 54px;
+    border-radius: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.65rem;
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+    border: 1px solid #bfdbfe;
+    flex-shrink: 0;
+}
+
 /* Sağ Alt AI Chatbot Widget */
 .vet-chatbot-wrapper {
     position: fixed;
@@ -147,4 +500,125 @@ body {
 .navbar .nav-link.active-nav {
     font-weight: 600;
     color: #0d6efd !important;
+}
+
+/* ===== Modern Form Tasarım Sistemi ===== */
+.vet-form-shell {
+    max-width: 760px;
+    margin: 0 auto;
+}
+
+.vet-form-card {
+    background-color: #ffffff;
+    border: 1px solid #e9eef5;
+    border-radius: 18px;
+    box-shadow: 0 8px 28px rgba(15, 23, 42, 0.05);
+    overflow: hidden;
+}
+
+.vet-form-card-header {
+    background: linear-gradient(135deg, #ffffff 0%, #f0f6ff 100%);
+    border-bottom: 1px solid #e6eefb;
+    padding: 1.35rem 1.75rem;
+}
+
+.vet-form-card-body {
+    padding: 1.75rem;
+}
+
+.vet-form-section-title {
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #64748b;
+    margin-bottom: 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.vet-form-section-title::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background-color: #e9eef5;
+}
+
+.vet-form-label {
+    font-size: 0.87rem;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 0.4rem;
+}
+
+.vet-form-control,
+.vet-form-select {
+    border-radius: 11px;
+    border: 1px solid #d8e1ee;
+    padding: 0.62rem 0.9rem;
+    font-size: 0.93rem;
+    color: #0f172a;
+    background-color: #fcfdff;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+.vet-form-control:focus,
+.vet-form-select:focus {
+    background-color: #ffffff;
+    border-color: #0d6efd;
+    box-shadow: 0 0 0 0.22rem rgba(13, 110, 253, 0.13);
+}
+
+.vet-form-control.input-validation-error,
+.vet-form-select.input-validation-error {
+    border-color: #dc2626;
+    background-color: #fffafa;
+}
+
+.vet-form-control.input-validation-error:focus,
+.vet-form-select.input-validation-error:focus {
+    box-shadow: 0 0 0 0.22rem rgba(220, 38, 38, 0.14);
+}
+
+.vet-field-error {
+    display: block;
+    margin-top: 0.3rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: #dc2626;
+}
+
+.vet-validation-summary {
+    background-color: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+    border-radius: 12px;
+    padding: 0.85rem 1rem;
+    font-size: 0.88rem;
+}
+
+.vet-validation-summary ul {
+    margin-bottom: 0;
+    padding-left: 1.2rem;
+}
+
+.vet-validation-summary.validation-summary-valid {
+    display: none;
+}
+
+.vet-form-hint {
+    font-size: 0.78rem;
+    color: #64748b;
+    margin-top: 0.3rem;
+}
+
+.vet-form-actions {
+    border-top: 1px solid #eef2f7;
+    padding-top: 1.25rem;
+    margin-top: 1.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.65rem;
 }
