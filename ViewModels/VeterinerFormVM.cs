@@ -34,6 +34,20 @@ public class VeterinerFormVM : IValidatableObject
     [ValidateNever]
     public List<SelectListItem> TumHizmetler { get; set; } = new();
 
+    // Opsiyonel: Hekim için doğrudan Veteriner rolünde giriş hesabı oluşturma
+    [Display(Name = "Giriş E-postası (İsteğe Bağlı)")]
+    [EmailAddress(ErrorMessage = "Geçerli bir e-posta adresi yazın.")]
+    [StringLength(150, ErrorMessage = "{0} en fazla {1} karakter olabilir.")]
+    public string? GirisEposta { get; set; }
+
+    [Display(Name = "Giriş Parolası")]
+    [StringLength(100, MinimumLength = 3, ErrorMessage = "{0} en az {2} karakter olmalıdır.")]
+    [DataType(DataType.Password)]
+    public string? GirisParola { get; set; }
+
+    [ValidateNever]
+    public string? BagliHesapEposta { get; set; }
+
     // Birden çok alana bakan kural (IValidatableObject)
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
@@ -42,6 +56,23 @@ public class VeterinerFormVM : IValidatableObject
             yield return new ValidationResult(
                 "Mesai bitiş saati, başlangıç saatinden sonra olmalıdır.",
                 new[] { nameof(MesaiBitis) });
+        }
+
+        bool epostaVar = !string.IsNullOrWhiteSpace(GirisEposta);
+        bool parolaVar = !string.IsNullOrWhiteSpace(GirisParola);
+
+        if (epostaVar && !parolaVar)
+        {
+            yield return new ValidationResult(
+                "Giriş e-postası belirtildiğinde parola da girilmelidir.",
+                new[] { nameof(GirisParola) });
+        }
+
+        if (!epostaVar && parolaVar)
+        {
+            yield return new ValidationResult(
+                "Parola belirtildiğinde giriş e-postası da girilmelidir.",
+                new[] { nameof(GirisEposta) });
         }
     }
 }

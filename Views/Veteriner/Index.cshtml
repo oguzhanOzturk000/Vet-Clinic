@@ -2,6 +2,7 @@
 @{
     ViewData["Title"] = "Veteriner Hekimler";
     var liste = Model.ToList();
+    var bagliEpostalar = ViewBag.BagliEpostalar as Dictionary<string, string> ?? new Dictionary<string, string>();
     var uzmanliklar = liste
         .Select(v => v.UzmanlikAlani)
         .Where(u => !string.IsNullOrWhiteSpace(u))
@@ -35,6 +36,13 @@
 {
     <div class="alert alert-success alert-dismissible fade show rounded-3" role="alert">
         @basari
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+    </div>
+}
+@if (TempData["Hata"] is string hata)
+{
+    <div class="alert alert-danger alert-dismissible fade show rounded-3" role="alert">
+        @hata
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
     </div>
 }
@@ -86,8 +94,44 @@ else
 
                         <div class="vet-schedule-chip d-flex justify-content-between align-items-center mb-3">
                             <span class="text-muted">🕒 Mesai Saatleri</span>
-                            <span class="fw-bold text-dark">@baslangic – @bitis</span>
+                            <span class="fw-bold text-dark tabular-nums">@baslangic – @bitis</span>
                         </div>
+
+                        @if (v.Hizmetler.Any())
+                        {
+                            <div class="d-flex flex-wrap gap-1 mb-3">
+                                @foreach (var h in v.Hizmetler.OrderBy(x => x.Ad).Take(4))
+                                {
+                                    <span class="vet-service-chip">@h.Ad</span>
+                                }
+                                @if (v.Hizmetler.Count > 4)
+                                {
+                                    <span class="vet-service-chip">+@(v.Hizmetler.Count - 4) hizmet</span>
+                                }
+                            </div>
+                        }
+
+                        @if (User.IsInRole("Admin"))
+                        {
+                            var eposta = !string.IsNullOrWhiteSpace(v.KullaniciId) && bagliEpostalar.TryGetValue(v.KullaniciId, out var e)
+                                ? e
+                                : null;
+
+                            <div class="small mb-3">
+                                @if (!string.IsNullOrWhiteSpace(eposta))
+                                {
+                                    <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle rounded-pill px-2 py-1">
+                                        🔑 @eposta
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2 py-1">
+                                        ⚠️ Giriş hesabı tanımlı değil
+                                    </span>
+                                }
+                            </div>
+                        }
                     </div>
 
                     <div class="pt-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">

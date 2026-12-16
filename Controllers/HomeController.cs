@@ -9,10 +9,12 @@ namespace Vet_Clinic.Controllers;
 public class HomeController : Controller
 {
     private readonly IKlinikRaporServisi _raporServisi;
+    private readonly IKlinikAyarServisi _klinikAyarServisi;
 
-    public HomeController(IKlinikRaporServisi raporServisi)
+    public HomeController(IKlinikRaporServisi raporServisi, IKlinikAyarServisi klinikAyarServisi)
     {
         _raporServisi = raporServisi;
+        _klinikAyarServisi = klinikAyarServisi;
     }
 
     public async Task<IActionResult> Index()
@@ -22,6 +24,7 @@ public class HomeController : Controller
 
         var model = new AnaSayfaViewModel
         {
+            Klinik = _klinikAyarServisi.Getir(),
             Hizmetler = hizmetler.Take(6).ToList(),
             Veterinerler = veterinerler.Take(4).ToList(),
             ToplamHizmetSayisi = hizmetler.Count,

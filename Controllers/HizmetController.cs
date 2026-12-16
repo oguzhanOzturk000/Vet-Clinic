@@ -42,12 +42,16 @@ public class HizmetController : Controller
     public async Task<IActionResult> Ekle(HizmetFormVM girdi)
     {
         // İş kuralı: Aynı isimde hizmet zaten var mı?
-        bool ayniAdVarMi = await _context.Hizmetler
-            .AnyAsync(h => h.Ad.ToLower() == girdi.Ad.Trim().ToLower());
-
-        if (ayniAdVarMi)
+        if (!string.IsNullOrWhiteSpace(girdi.Ad))
         {
-            ModelState.AddModelError(nameof(girdi.Ad), "Bu isimde bir hizmet zaten kayıtlı.");
+            var arananAd = girdi.Ad.Trim().ToLower();
+            bool ayniAdVarMi = await _context.Hizmetler
+                .AnyAsync(h => h.Ad.ToLower() == arananAd);
+
+            if (ayniAdVarMi)
+            {
+                ModelState.AddModelError(nameof(girdi.Ad), "Bu isimde bir hizmet zaten kayıtlı.");
+            }
         }
 
         if (!ModelState.IsValid)
@@ -102,12 +106,16 @@ public class HizmetController : Controller
             return BadRequest();
         }
 
-        bool ayniAdVarMi = await _context.Hizmetler
-            .AnyAsync(h => h.Id != id && h.Ad.ToLower() == girdi.Ad.Trim().ToLower());
-
-        if (ayniAdVarMi)
+        if (!string.IsNullOrWhiteSpace(girdi.Ad))
         {
-            ModelState.AddModelError(nameof(girdi.Ad), "Bu isimde başka bir hizmet zaten kayıtlı.");
+            var arananAd = girdi.Ad.Trim().ToLower();
+            bool ayniAdVarMi = await _context.Hizmetler
+                .AnyAsync(h => h.Id != id && h.Ad.ToLower() == arananAd);
+
+            if (ayniAdVarMi)
+            {
+                ModelState.AddModelError(nameof(girdi.Ad), "Bu isimde başka bir hizmet zaten kayıtlı.");
+            }
         }
 
         if (!ModelState.IsValid)

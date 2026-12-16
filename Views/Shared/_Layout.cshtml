@@ -15,6 +15,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - Vet-Clinic</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/Vet-Clinic.styles.css" asp-append-version="true" />
@@ -113,10 +116,20 @@
         </main>
     </div>
 
-    <footer class="border-top bg-white text-muted py-3 mt-auto">
-        <div class="container d-flex flex-wrap justify-content-between align-items-center small">
-            <span>&copy; @DateTime.Now.Year — Vet-Clinic Veteriner Kliniği Randevu ve Hasta Takip Sistemi</span>
-            <span>ASP.NET Core MVC · PostgreSQL · MCP</span>
+    <footer class="vet-footer text-muted py-4 mt-auto">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3 small">
+            <div class="d-flex align-items-center gap-2">
+                <span class="fw-bold text-dark">🐾 Vet-Clinic</span>
+                <span>·</span>
+                <span>&copy; @DateTime.Now.Year Veteriner Kliniği Randevu ve Hasta Takip Sistemi</span>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-3">
+                <a asp-controller="Hizmet" asp-action="Index" class="text-muted text-decoration-none">Hizmetler</a>
+                <a asp-controller="Veteriner" asp-action="Index" class="text-muted text-decoration-none">Veterinerler</a>
+                <span class="badge bg-light text-secondary border rounded-pill px-2 py-1 fw-semibold">
+                    ASP.NET Core MVC · PostgreSQL · MCP
+                </span>
+            </div>
         </div>
     </footer>
 

@@ -4,14 +4,14 @@
 }
 
 @* Hero Bölümü *@
-<section class="vet-hero rounded-4 p-4 p-md-5 mb-5 text-white shadow-sm">
+<section class="vet-hero rounded-4 p-4 p-md-5 mb-4 text-white">
     <div class="row align-items-center g-4">
         <div class="col-lg-8">
-            <span class="badge bg-light text-primary fw-semibold mb-3 px-3 py-2 rounded-pill">
+            <span class="badge bg-white bg-opacity-25 text-white border border-white border-opacity-25 fw-semibold mb-3 px-3 py-2 rounded-pill">
                 🐾 Veteriner Kliniği Randevu &amp; Hasta Takip Sistemi
             </span>
-            <h1 class="display-5 fw-bold mb-3">Minik Dostlarınız İçin Güvenilir Sağlık Takibi</h1>
-            <p class="lead opacity-90 mb-4">
+            <h1 class="display-5 fw-bold mb-3">Minik Dostlarınız İçin Modern Sağlık Takibi</h1>
+            <p class="lead opacity-90 mb-4" style="max-width: 600px;">
                 Online randevu alın, geçmiş ve yaklaşan aşı takvimini takip edin, uzman veteriner hekim kadromuzun uygun saatlerini anında sorgulayın.
             </p>
             <div class="d-flex flex-wrap gap-2">
@@ -19,38 +19,78 @@
                 {
                     @if (User.IsInRole("Admin"))
                     {
-                        <a asp-controller="Admin" asp-action="Index" class="btn btn-light btn-lg fw-semibold text-primary">
-                            🛠️ Admin Paneline Git
+                        <a asp-controller="Admin" asp-action="Index" class="btn btn-light btn-lg fw-semibold text-primary rounded-3 px-4">
+                            🛠️ Admin Paneli
                         </a>
                     }
-                    <a asp-controller="Randevu" asp-action="Index" class="btn btn-warning btn-lg fw-semibold text-dark">
+                    <a asp-controller="Randevu" asp-action="Index" class="btn btn-warning btn-lg fw-semibold text-dark rounded-3 px-4">
                         📅 Randevularım
                     </a>
-                    <a asp-controller="EvcilHayvan" asp-action="Index" class="btn btn-outline-light btn-lg">
+                    <a asp-controller="EvcilHayvan" asp-action="Index" class="btn btn-outline-light btn-lg rounded-3 px-4">
                         🐶 Evcil Hayvanlarım
                     </a>
                 }
                 else
                 {
-                    <a asp-controller="Hesap" asp-action="Kayit" class="btn btn-warning btn-lg fw-semibold text-dark">
-                        Hemen Üye Ol
+                    <a asp-controller="Hesap" asp-action="Kayit" class="btn btn-warning btn-lg fw-semibold text-dark rounded-3 px-4 shadow-sm">
+                        Hemen Üye Ol →
                     </a>
-                    <a asp-controller="Hesap" asp-action="Giris" class="btn btn-outline-light btn-lg">
+                    <a asp-controller="Hesap" asp-action="Giris" class="btn btn-outline-light btn-lg rounded-3 px-4">
                         Giriş Yap
                     </a>
                 }
             </div>
         </div>
         <div class="col-lg-4">
-            <div class="bg-white bg-opacity-10 rounded-4 p-4 border border-white border-opacity-25">
-                <h5 class="fw-semibold mb-3">🕒 Klinik Bilgileri</h5>
+            <div class="vet-hero-glass p-4">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <h5 class="fw-bold mb-0">🕒 @Model.Klinik.KlinikAdi</h5>
+                    <span class="badge bg-success rounded-pill px-2 py-1 small">Açık</span>
+                </div>
                 <ul class="list-unstyled mb-0 small d-grid gap-2">
-                    <li><strong>Çalışma Saatleri:</strong> Hafta içi 09:00 – 18:00</li>
-                    <li><strong>Aktif Hizmet Sayısı:</strong> @Model.ToplamHizmetSayisi farklı işlem</li>
-                    <li><strong>Uzman Kadro:</strong> @Model.ToplamVeterinerSayisi veteriner hekim</li>
-                    <li><strong>AI Asistan:</strong> Sağ alt köşeden 7/24 soru &amp; randevu desteği</li>
+                    <li class="d-flex justify-content-between gap-2 pb-2 border-bottom border-white border-opacity-15">
+                        <span class="opacity-75">Çalışma Günleri</span>
+                        <strong class="text-end">@Model.Klinik.CalismaGunleri</strong>
+                    </li>
+                    <li class="d-flex justify-content-between gap-2 pb-2 border-bottom border-white border-opacity-15">
+                        <span class="opacity-75">Çalışma Saatleri</span>
+                        <strong class="tabular-nums">@Model.Klinik.AcilisSaati.ToString("HH:mm") – @Model.Klinik.KapanisSaati.ToString("HH:mm")</strong>
+                    </li>
+                    <li class="d-flex justify-content-between gap-2 pb-2 border-bottom border-white border-opacity-15">
+                        <span class="opacity-75">Aktif Hizmet</span>
+                        <strong>@Model.ToplamHizmetSayisi farklı işlem</strong>
+                    </li>
+                    <li class="d-flex justify-content-between gap-2">
+                        <span class="opacity-75">Uzman Kadro</span>
+                        <strong>@Model.ToplamVeterinerSayisi veteriner hekim</strong>
+                    </li>
                 </ul>
             </div>
+        </div>
+    </div>
+</section>
+
+@* Öne Çıkan Özellikler Şeridi *@
+<section class="row g-3 mb-5">
+    <div class="col-md-4">
+        <div class="vet-feature-tile h-100">
+            <div class="vet-feature-icon bg-primary-subtle text-primary">📅</div>
+            <h6 class="fw-bold text-dark mb-1">Akıllı Randevu &amp; Çakışma Denetimi</h6>
+            <p class="text-muted small mb-0">Klinik saatleri, hekim mesaisi ve işlem süresini otomatik hesaplayarak çakışmasız randevu planlar.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="vet-feature-tile h-100">
+            <div class="vet-feature-icon bg-success-subtle text-success">💉</div>
+            <h6 class="fw-bold text-dark mb-1">Dijital Hasta &amp; Aşı Karnesi</h6>
+            <p class="text-muted small mb-0">Evcil dostlarınızın geçmiş aşılarını, yaklaşan doz tarihlerini ve hekim muayene notlarını tek yerden izleyin.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="vet-feature-tile h-100">
+            <div class="vet-feature-icon bg-info-subtle text-info">🤖</div>
+            <h6 class="fw-bold text-dark mb-1">AI Asistan &amp; MCP Entegrasyonu</h6>
+            <p class="text-muted small mb-0">Sağ alttaki yapay zekâ asistanı veya harici MCP istemcileriyle müsait saat sorgulayıp randevu oluşturun.</p>
         </div>
     </div>
 </section>
@@ -86,7 +126,7 @@
                             </div>
                             <div class="d-flex justify-content-between align-items-center pt-2 border-top">
                                 <span class="fs-5 fw-bold text-success">@h.Ucret.ToString("N2") ₺</span>
-                                <a asp-controller="Randevu" asp-action="Create" class="btn btn-sm btn-outline-primary">Randevu Al</a>
+                                <a asp-controller="Randevu" asp-action="Ekle" class="btn btn-sm btn-outline-primary">Randevu Al</a>
                             </div>
                         </div>
                     </div>

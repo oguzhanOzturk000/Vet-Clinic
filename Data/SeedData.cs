@@ -43,7 +43,44 @@ public static class SeedData
             }
         }
 
-        // 3. Örnek Veteriner hesabı (Randevu onay/red ve muayene notu testleri için)
+        // 3. Örnek hizmetler (Veritabanı boşsa temel klinik hizmetlerini oluştur)
+        if (!await context.Hizmetler.AnyAsync())
+        {
+            context.Hizmetler.AddRange(
+                new Hizmet
+                {
+                    Ad = "Genel Muayene",
+                    Aciklama = "Kapsamlı fiziksel sağlık kontrolü ve genel değerlendirme.",
+                    SureDakika = 30,
+                    Ucret = 750m
+                },
+                new Hizmet
+                {
+                    Ad = "Aşı Uygulaması",
+                    Aciklama = "Kuduz, karma ve parazit aşı uygulamaları.",
+                    SureDakika = 20,
+                    Ucret = 500m
+                },
+                new Hizmet
+                {
+                    Ad = "Diş Temizliği",
+                    Aciklama = "Ultrasonik diş taşı temizliği ve ağız bakımı.",
+                    SureDakika = 45,
+                    Ucret = 1200m
+                },
+                new Hizmet
+                {
+                    Ad = "Kısırlaştırma",
+                    Aciklama = "Anestezi altında cerrahi kısırlaştırma operasyonu ve kontrol.",
+                    SureDakika = 90,
+                    Ucret = 3500m
+                }
+            );
+
+            await context.SaveChangesAsync();
+        }
+
+        // 4. Örnek Veteriner hesabı (Randevu onay/red ve muayene notu testleri için)
         const string vetEmail = "veteriner@vetklinik.com";
         var vetKullanici = await userManager.FindByEmailAsync(vetEmail);
         if (vetKullanici is null)
@@ -67,31 +104,44 @@ public static class SeedData
         if (vetKullanici is not null)
         {
             var eslesmisVet = await context.Veterinerler
+                .Include(v => v.Hizmetler)
                 .FirstOrDefaultAsync(v => v.KullaniciId == vetKullanici.Id);
 
             if (eslesmisVet is null)
             {
                 var bosVet = await context.Veterinerler
+                    .Include(v => v.Hizmetler)
                     .FirstOrDefaultAsync(v => v.KullaniciId == null);
 
                 if (bosVet is not null)
                 {
                     bosVet.KullaniciId = vetKullanici.Id;
+                    eslesmisVet = bosVet;
                 }
                 else
                 {
-                    context.Veterinerler.Add(new Veteriner
+                    eslesmisVet = new Veteriner
                     {
                         AdSoyad = vetKullanici.AdSoyad,
                         UzmanlikAlani = "Genel Veterinerlik",
                         MesaiBaslangic = new TimeOnly(9, 0),
                         MesaiBitis = new TimeOnly(17, 0),
                         KullaniciId = vetKullanici.Id
-                    });
+                    };
+                    context.Veterinerler.Add(eslesmisVet);
                 }
-
-                await context.SaveChangesAsync();
             }
+
+            if (!eslesmisVet.Hizmetler.Any())
+            {
+                var hizmetler = await context.Hizmetler.ToListAsync();
+                foreach (var hizmet in hizmetler)
+                {
+                    eslesmisVet.Hizmetler.Add(hizmet);
+                }
+            }
+
+            await context.SaveChangesAsync();
         }
     }
 }

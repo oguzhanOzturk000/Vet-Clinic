@@ -108,7 +108,7 @@ public class RandevuController : Controller
 
         if (randevu is null) return NotFound();
 
-        if (!User.IsInRole("Admin") && randevu.EvcilHayvan?.SahipId != AktifKullaniciId)
+        if (!User.IsInRole("Admin") && (randevu.EvcilHayvan?.SahipId != AktifKullaniciId || randevu.Durum != RandevuDurumu.Bekliyor))
         {
             return Forbid();
         }
@@ -139,7 +139,7 @@ public class RandevuController : Controller
 
         if (randevu is null) return NotFound();
 
-        if (!User.IsInRole("Admin") && randevu.EvcilHayvan?.SahipId != AktifKullaniciId)
+        if (!User.IsInRole("Admin") && (randevu.EvcilHayvan?.SahipId != AktifKullaniciId || randevu.Durum != RandevuDurumu.Bekliyor))
         {
             return Forbid();
         }
@@ -204,7 +204,7 @@ public class RandevuController : Controller
 
         if (randevu is null) return NotFound();
 
-        if (!User.IsInRole("Admin") && randevu.EvcilHayvan?.SahipId != AktifKullaniciId)
+        if (!User.IsInRole("Admin") && (randevu.EvcilHayvan?.SahipId != AktifKullaniciId || randevu.Durum != RandevuDurumu.Bekliyor))
         {
             return Forbid();
         }

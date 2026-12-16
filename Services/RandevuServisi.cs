@@ -7,10 +7,12 @@ namespace Vet_Clinic.Services;
 public class RandevuServisi : IRandevuServisi
 {
     private readonly AppDbContext _context;
+    private readonly IKlinikAyarServisi _klinikAyarServisi;
 
-    public RandevuServisi(AppDbContext context)
+    public RandevuServisi(AppDbContext context, IKlinikAyarServisi klinikAyarServisi)
     {
         _context = context;
+        _klinikAyarServisi = klinikAyarServisi;
     }
 
     public async Task<RandevuIslemSonucu> OlusturAsync(int evcilHayvanId, int veterinerId, int hizmetId, DateTime randevuTarihi)
@@ -66,6 +68,16 @@ public class RandevuServisi : IRandevuServisi
 
     public async Task<RandevuIslemSonucu> DurumGuncelleAsync(int id, RandevuDurumu yeniDurum, string? muayeneNotu = null)
     {
+        if (!Enum.IsDefined(typeof(RandevuDurumu), yeniDurum))
+        {
+            return new RandevuIslemSonucu(false, "Geçersiz randevu durumu seçildi.");
+        }
+
+        if (muayeneNotu is not null && muayeneNotu.Trim().Length > 1000)
+        {
+            return new RandevuIslemSonucu(false, "Muayene notu en fazla 1000 karakter olabilir.");
+        }
+
         var randevu = await _context.Randevular.FindAsync(id);
         if (randevu is null)
         {
@@ -133,7 +145,8 @@ public class RandevuServisi : IRandevuServisi
             return (false, $"{veteriner.AdSoyad} seçilen '{hizmet.Ad}' hizmetini vermemektedir.", null);
         }
 
-        // Mesai saatleri kontrolü (hizmet süresi dahil)
+        // Klinik çalışma saatleri ve hekim mesai saatleri kontrolü (hizmet süresi dahil)
+        var klinik = _klinikAyarServisi.Getir();
         var yeniBaslangic = randevuTarihi;
         var yeniBitis = randevuTarihi.AddMinutes(hizmet.SureDakika);
 
@@ -141,7 +154,15 @@ public class RandevuServisi : IRandevuServisi
         var bitisSaat = TimeOnly.FromDateTime(yeniBitis);
 
         if (yeniBitis.Date != yeniBaslangic.Date ||
-            baslangicSaat < veteriner.MesaiBaslangic ||
+            baslangicSaat < klinik.AcilisSaati ||
+            bitisSaat > klinik.KapanisSaati)
+        {
+            return (false,
+                $"{klinik.KlinikAdi} yalnızca {klinik.AcilisSaati:HH:mm} - {klinik.KapanisSaati:HH:mm} saatleri arasında hizmet vermektedir (Hizmet süresi: {hizmet.SureDakika} dk).",
+                null);
+        }
+
+        if (baslangicSaat < veteriner.MesaiBaslangic ||
             bitisSaat > veteriner.MesaiBitis)
         {
             return (false,

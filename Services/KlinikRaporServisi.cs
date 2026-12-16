@@ -8,10 +8,12 @@ namespace Vet_Clinic.Services;
 public class KlinikRaporServisi : IKlinikRaporServisi
 {
     private readonly AppDbContext _context;
+    private readonly IKlinikAyarServisi _klinikAyarServisi;
 
-    public KlinikRaporServisi(AppDbContext context)
+    public KlinikRaporServisi(AppDbContext context, IKlinikAyarServisi klinikAyarServisi)
     {
         _context = context;
+        _klinikAyarServisi = klinikAyarServisi;
     }
 
     // 1. Tüm veterinerleri LINQ ile isteğe bağlı uzmanlık veya hizmet filtresiyle getir
@@ -86,6 +88,7 @@ public class KlinikRaporServisi : IKlinikRaporServisi
             .ToListAsync();
 
         var suAn = DateTime.Now;
+        var klinik = _klinikAyarServisi.Getir();
         var sonucListesi = new List<UygunHekimDto>();
 
         foreach (var vet in veterinerler)
@@ -95,10 +98,12 @@ public class KlinikRaporServisi : IKlinikRaporServisi
                 .ToList();
 
             var uygunSaatler = new List<string>();
-            var adaySaat = vet.MesaiBaslangic;
+            var baslangicSiniri = vet.MesaiBaslangic > klinik.AcilisSaati ? vet.MesaiBaslangic : klinik.AcilisSaati;
+            var bitisSiniri = vet.MesaiBitis < klinik.KapanisSaati ? vet.MesaiBitis : klinik.KapanisSaati;
+            var adaySaat = baslangicSiniri;
 
-            // Mesai içinde 30 dakikalık periyotlarla hizmet süresinin sığdığı boş saatleri tara
-            while (adaySaat.AddMinutes(hizmet.SureDakika) <= vet.MesaiBitis
+            // Klinik çalışma saatleri ve hekim mesaisi içinde 30 dakikalık periyotlarla boş saatleri tara
+            while (adaySaat.AddMinutes(hizmet.SureDakika) <= bitisSiniri
                    && adaySaat.AddMinutes(hizmet.SureDakika) > adaySaat)
             {
                 var slotBaslangic = tarih.ToDateTime(adaySaat);

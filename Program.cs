@@ -22,6 +22,7 @@ builder.Services.AddControllersWithViews(o =>
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+builder.Services.AddSingleton<IKlinikAyarServisi, KlinikAyarServisi>();
 builder.Services.AddScoped<IRandevuServisi, RandevuServisi>();
 builder.Services.AddScoped<IKlinikRaporServisi, KlinikRaporServisi>();
 

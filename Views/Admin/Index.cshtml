@@ -5,17 +5,18 @@
     var enYuksekCiro = Model.HizmetCiroRaporu.Any() ? Model.HizmetCiroRaporu.Max(x => x.ToplamCiro) : 0m;
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+<div class="vet-page-header d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
     <div>
-        <h2 class="fw-bold mb-0">🛠️ Klinik Yönetim Paneli</h2>
-        <small class="text-muted">Genel istatistikler, bekleyen onaylar ve hizmet bazlı ciro raporu</small>
+        <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2 mb-2">🛠️ Yönetim Merkezi</span>
+        <h2 class="fw-bold mb-1">Klinik Yönetim Paneli</h2>
+        <p class="text-muted mb-0">Genel istatistikler, bekleyen onaylar, çalışma saatleri ve hizmet bazlı ciro raporu</p>
     </div>
     <div class="d-flex flex-wrap gap-2">
-        <a asp-controller="Hizmet" asp-action="Index" class="btn btn-outline-primary btn-sm">Hizmetler</a>
-        <a asp-controller="Veteriner" asp-action="Index" class="btn btn-outline-primary btn-sm">Veterinerler</a>
-        <a asp-controller="EvcilHayvan" asp-action="Index" class="btn btn-outline-primary btn-sm">Evcil Hayvanlar</a>
-        <a asp-controller="AsiKaydi" asp-action="Index" class="btn btn-outline-primary btn-sm">Aşı Kayıtları</a>
-        <a asp-controller="Randevu" asp-action="Index" class="btn btn-primary btn-sm">Tüm Randevular</a>
+        <a asp-controller="Hizmet" asp-action="Index" class="btn btn-outline-primary btn-sm rounded-3 px-3 fw-semibold">Hizmetler</a>
+        <a asp-controller="Veteriner" asp-action="Index" class="btn btn-outline-primary btn-sm rounded-3 px-3 fw-semibold">Veterinerler</a>
+        <a asp-controller="EvcilHayvan" asp-action="Index" class="btn btn-outline-primary btn-sm rounded-3 px-3 fw-semibold">Evcil Hayvanlar</a>
+        <a asp-controller="AsiKaydi" asp-action="Index" class="btn btn-outline-primary btn-sm rounded-3 px-3 fw-semibold">Aşı Kayıtları</a>
+        <a asp-controller="Randevu" asp-action="Index" class="btn btn-primary btn-sm rounded-3 px-3 fw-semibold">Tüm Randevular</a>
     </div>
 </div>
 
@@ -37,40 +38,52 @@
 @* Özet KPI Kartları *@
 <div class="row g-3 mb-4">
     <div class="col-6 col-lg-3">
-        <div class="card border-0 shadow-sm h-100 border-start border-4 border-warning">
-            <div class="card-body">
-                <div class="text-muted small">Bekleyen Randevu</div>
-                <div class="fs-3 fw-bold text-warning">@Model.BekleyenRandevuSayisi</div>
-                <div class="small text-muted">Onaylı: @Model.OnayliRandevuSayisi · Tamamlanan: @Model.TamamlananRandevuSayisi</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-6 col-lg-3">
-        <div class="card border-0 shadow-sm h-100 border-start border-4 border-success">
-            <div class="card-body">
-                <div class="text-muted small">Toplam Ciro (Onaylı + Tamamlanan)</div>
-                <div class="fs-3 fw-bold text-success">@Model.ToplamCiro.ToString("N2") ₺</div>
-                <div class="small text-muted">Aktif Hizmet: @Model.ToplamHizmetSayisi</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-6 col-lg-3">
-        <div class="card border-0 shadow-sm h-100 border-start border-4 border-primary">
-            <div class="card-body">
-                <div class="text-muted small">Kayıtlı Evcil Hayvan</div>
-                <div class="fs-3 fw-bold text-primary">@Model.ToplamEvcilHayvanSayisi</div>
-                <div class="small text-muted">Toplam Üye: @Model.ToplamUyeSayisi</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-6 col-lg-3">
-        <div class="card border-0 shadow-sm h-100 border-start border-4 border-info">
-            <div class="card-body">
-                <div class="text-muted small">Veteriner Hekim</div>
-                <div class="fs-3 fw-bold text-info">@Model.ToplamVeterinerSayisi</div>
-                <div class="small text-muted">
-                    <a href="/api/raporlar/hizmet-ciro" target="_blank" class="text-decoration-none">JSON Ciro API ↗</a>
+        <div class="vet-kpi-card h-100 p-3 border-start border-4 border-warning">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                    <div class="text-muted small fw-semibold">Bekleyen Randevu</div>
+                    <div class="fs-3 fw-bold text-warning tabular-nums">@Model.BekleyenRandevuSayisi</div>
                 </div>
+                <span class="vet-kpi-icon bg-warning-subtle text-warning">⏳</span>
+            </div>
+            <div class="small text-muted mt-1">Onaylı: @Model.OnayliRandevuSayisi · Tamamlanan: @Model.TamamlananRandevuSayisi</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="vet-kpi-card h-100 p-3 border-start border-4 border-success">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                    <div class="text-muted small fw-semibold">Toplam Ciro</div>
+                    <div class="fs-3 fw-bold text-success tabular-nums">@Model.ToplamCiro.ToString("N2") ₺</div>
+                </div>
+                <span class="vet-kpi-icon bg-success-subtle text-success">💰</span>
+            </div>
+            <div class="small text-muted mt-1">Onaylı + Tamamlanan · @Model.ToplamHizmetSayisi hizmet</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="vet-kpi-card h-100 p-3 border-start border-4 border-primary">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                    <div class="text-muted small fw-semibold">Evcil Hayvan</div>
+                    <div class="fs-3 fw-bold text-primary tabular-nums">@Model.ToplamEvcilHayvanSayisi</div>
+                </div>
+                <span class="vet-kpi-icon bg-primary-subtle text-primary">🐾</span>
+            </div>
+            <div class="small text-muted mt-1">Toplam Üye: @Model.ToplamUyeSayisi</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="vet-kpi-card h-100 p-3 border-start border-4 border-info">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                    <div class="text-muted small fw-semibold">Veteriner Hekim</div>
+                    <div class="fs-3 fw-bold text-info tabular-nums">@Model.ToplamVeterinerSayisi</div>
+                </div>
+                <span class="vet-kpi-icon bg-info-subtle text-info">👨‍⚕️</span>
+            </div>
+            <div class="small text-muted mt-1">
+                <a href="/api/raporlar/hizmet-ciro" target="_blank" rel="noopener noreferrer" class="text-decoration-none fw-semibold">JSON Ciro API ↗</a>
             </div>
         </div>
     </div>
@@ -184,8 +197,42 @@
         </div>
     </div>
 
-    @* Sağ Sütun: Yaklaşan Aşılar *@
+    @* Sağ Sütun: Klinik Çalışma Saatleri + Yaklaşan Aşılar *@
     <div class="col-lg-4">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-semibold">🕒 Klinik Çalışma Saatleri</h5>
+            </div>
+            <div class="card-body">
+                <form asp-action="KlinikAyarGuncelle" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold mb-1" for="klinikAdiInput">Klinik Adı</label>
+                        <input id="klinikAdiInput" name="klinikAdi" class="form-control form-control-sm"
+                               value="@Model.KlinikAyarlari.KlinikAdi" maxlength="120" required />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold mb-1" for="calismaGunleriInput">Çalışma Günleri</label>
+                        <input id="calismaGunleriInput" name="calismaGunleri" class="form-control form-control-sm"
+                               value="@Model.KlinikAyarlari.CalismaGunleri" maxlength="100" required />
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold mb-1" for="acilisSaatiInput">Açılış</label>
+                            <input id="acilisSaatiInput" name="acilisSaati" type="time" class="form-control form-control-sm"
+                                   value="@Model.KlinikAyarlari.AcilisSaati.ToString("HH:mm")" required />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold mb-1" for="kapanisSaatiInput">Kapanış</label>
+                            <input id="kapanisSaatiInput" name="kapanisSaati" type="time" class="form-control form-control-sm"
+                                   value="@Model.KlinikAyarlari.KapanisSaati.ToString("HH:mm")" required />
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold">Saatleri Güncelle</button>
+                </form>
+            </div>
+        </div>
+
         <div class="card border-0 shadow-sm">
             <div class="card-header bg-white py-3">
                 <h5 class="mb-0 fw-semibold">💉 Yaklaşan Aşılar (30 Gün)</h5>

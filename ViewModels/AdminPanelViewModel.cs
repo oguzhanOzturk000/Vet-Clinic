@@ -1,9 +1,11 @@
 using Vet_Clinic.DTOs;
+using Vet_Clinic.Models;
 
 namespace Vet_Clinic.ViewModels;
 
 public class AdminPanelViewModel
 {
+    public KlinikAyarlari KlinikAyarlari { get; set; } = new();
     public int ToplamUyeSayisi { get; set; }
     public int ToplamVeterinerSayisi { get; set; }
     public int ToplamEvcilHayvanSayisi { get; set; }

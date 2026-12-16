@@ -47,6 +47,7 @@ public class AsiKaydiController : Controller
     }
 
     [HttpGet]
+    [Authorize(Roles = "Admin,Veteriner")]
     public async Task<IActionResult> Ekle(int? evcilHayvanId)
     {
         if (evcilHayvanId.HasValue && !YetkiliPersonelMi)
@@ -67,6 +68,7 @@ public class AsiKaydiController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin,Veteriner")]
     public async Task<IActionResult> Ekle(AsiKaydiFormVM girdi)
     {
         if (!ModelState.IsValid)
@@ -98,6 +100,7 @@ public class AsiKaydiController : Controller
     }
 
     [HttpGet]
+    [Authorize(Roles = "Admin,Veteriner")]
     public async Task<IActionResult> Duzenle(int id)
     {
         var kayit = await _context.AsiKayitlari
@@ -126,6 +129,7 @@ public class AsiKaydiController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin,Veteriner")]
     public async Task<IActionResult> Duzenle(int id, AsiKaydiFormVM girdi)
     {
         if (id != girdi.Id) return BadRequest();
@@ -167,6 +171,7 @@ public class AsiKaydiController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin,Veteriner")]
     public async Task<IActionResult> Sil(int id)
     {
         var kayit = await _context.AsiKayitlari

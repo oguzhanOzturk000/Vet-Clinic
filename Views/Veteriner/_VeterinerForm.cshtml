@@ -87,3 +87,40 @@
         </div>
     }
 </div>
+
+<div class="vet-form-section-title mt-4">🔐 Veteriner Giriş Hesabı</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.BagliHesapEposta))
+{
+    <div class="alert alert-success rounded-3 py-2 px-3 small mb-0 d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <span><strong>Bağlı Giriş Hesabı:</strong> @Model.BagliHesapEposta</span>
+        <span class="badge bg-success">Veteriner Rolü Aktif</span>
+    </div>
+}
+else
+{
+    <div class="p-3 rounded-4 border bg-light bg-opacity-50" style="border-color: #dce4f0 !important;">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="GirisEposta" class="form-label vet-form-label"></label>
+                <input asp-for="GirisEposta"
+                       class="form-control vet-form-control"
+                       placeholder="Örn: ayse.yilmaz@vetklinik.com"
+                       autocomplete="off" />
+                <span asp-validation-for="GirisEposta" class="vet-field-error"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="GirisParola" class="form-label vet-form-label"></label>
+                <input asp-for="GirisParola"
+                       class="form-control vet-form-control"
+                       placeholder="En az 3 karakter"
+                       autocomplete="new-password" />
+                <span asp-validation-for="GirisParola" class="vet-field-error"></span>
+            </div>
+        </div>
+        <div class="vet-form-hint mt-2">
+            E-posta ve parola girildiğinde bu hekim için otomatik <strong>Veteriner</strong> rolünde hesap açılır; hekim kendi hesabıyla giriş yapıp yalnızca kendi randevularını onaylayabilir ve muayene notu girebilir.
+        </div>
+    </div>
+}

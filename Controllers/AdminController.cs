@@ -15,15 +15,18 @@ public class AdminController : Controller
     private readonly AppDbContext _context;
     private readonly UserManager<UygulamaKullanicisi> _userManager;
     private readonly IKlinikRaporServisi _raporServisi;
+    private readonly IKlinikAyarServisi _klinikAyarServisi;
 
     public AdminController(
         AppDbContext context,
         UserManager<UygulamaKullanicisi> userManager,
-        IKlinikRaporServisi raporServisi)
+        IKlinikRaporServisi raporServisi,
+        IKlinikAyarServisi klinikAyarServisi)
     {
         _context = context;
         _userManager = userManager;
         _raporServisi = raporServisi;
+        _klinikAyarServisi = klinikAyarServisi;
     }
 
     public async Task<IActionResult> Index()
@@ -91,6 +94,7 @@ public class AdminController : Controller
 
         var model = new AdminPanelViewModel
         {
+            KlinikAyarlari = _klinikAyarServisi.Getir(),
             ToplamUyeSayisi = uyeler.Count,
             ToplamVeterinerSayisi = await _context.Veterinerler.CountAsync(),
             ToplamEvcilHayvanSayisi = await _context.EvcilHayvanlar.CountAsync(),
@@ -131,6 +135,38 @@ public class AdminController : Controller
             ? $"#{id} numaralı randevu onaylandı."
             : $"#{id} numaralı randevu reddedildi.";
 
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> KlinikAyarGuncelle(
+        string klinikAdi,
+        string calismaGunleri,
+        TimeOnly acilisSaati,
+        TimeOnly kapanisSaati)
+    {
+        if (string.IsNullOrWhiteSpace(klinikAdi) || string.IsNullOrWhiteSpace(calismaGunleri))
+        {
+            TempData["Hata"] = "Klinik adı ve çalışma günleri boş bırakılamaz.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        if (kapanisSaati <= acilisSaati)
+        {
+            TempData["Hata"] = "Klinik kapanış saati, açılış saatinden sonra olmalıdır.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        await _klinikAyarServisi.GuncelleAsync(new KlinikAyarlari
+        {
+            KlinikAdi = klinikAdi.Trim(),
+            CalismaGunleri = calismaGunleri.Trim(),
+            AcilisSaati = acilisSaati,
+            KapanisSaati = kapanisSaati
+        });
+
+        TempData["Basari"] = $"Klinik çalışma saatleri güncellendi ({acilisSaati:HH:mm} - {kapanisSaati:HH:mm}).";
         return RedirectToAction(nameof(Index));
     }
 }

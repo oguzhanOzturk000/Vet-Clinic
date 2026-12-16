@@ -16,10 +16,10 @@ Uygulama ayrıca harici yapay zekâ istemcilerinin (MCP Inspector, VS Code, Clau
 ### Temel Özellikler ve İş Kuralları
 - **Tam CRUD İşlemleri:** Hizmet, Veteriner, Evcil Hayvan, Aşı Kaydı ve Randevu varlıkları için hem istemci (jQuery Unobtrusive Validation) hem sunucu (`DataAnnotations`, `ModelState.IsValid`, `ValidateAntiForgeryToken`) tarafında doğrulamalı tam CRUD işlemleri.
 - **Rol Bazlı Yetkilendirme ve IDOR Koruması:**
-  - **Admin:** Hizmetleri, veteriner hekimleri, tüm kayıtları, onay bekleyen randevuları ve hizmet bazlı ciro raporlarını **Admin Paneli** (`/Admin`) üzerinden yönetir.
-  - **Veteriner:** Yalnızca kendisine atanan randevuları görüntüler, onaylar veya reddeder ve tamamlanan randevulara **muayene notu** girer.
-  - **Üye (Hayvan Sahibi):** Birden fazla evcil hayvan kaydedebilir; yalnızca kendi evcil hayvanlarını, aşı kayıtlarını ve randevularını görüntüler/yönetir. URL üzerinden `id` değiştirilerek başka bir kullanıcının verisine erişim (IDOR) engellenmiştir.
-- **Akıllı Randevu ve Çakışma Denetimi:** Randevular `Bekliyor` durumunda oluşturulur. Sistem; hekimin tanımlı mesai saatlerini ve seçilen hizmetin süresini (`SureDakika`) dikkate alarak mesai dışı veya mevcut randevularla çakışan talepleri engeller ve kullanıcıyı uyarır. Randevu oluşturulduğu andaki hizmet süresi ve ücreti kayıt altına alınır.
+  - **Admin:** Klinik çalışma saatlerini, hizmetleri, veteriner hekimleri, tüm kayıtları, onay bekleyen randevuları ve hizmet bazlı ciro raporlarını **Admin Paneli** (`/Admin`) üzerinden yönetir.
+  - **Veteriner:** Yalnızca kendisine atanan randevuları görüntüler, **Durum / Not** penceresinden onaylar, reddeder veya `Tamamlandı` durumuna alıp **muayene notu** girer; ayrıca aşı kayıtlarını yönetir.
+  - **Üye (Hayvan Sahibi):** Birden fazla evcil hayvan kaydedebilir; yalnızca kendi evcil hayvanlarını, aşı takvimlerini ve randevularını görüntüler/yönetir (onaylanmış veya tamamlanmış randevularını değiştiremez/silemez). URL üzerinden `id` değiştirilerek başka bir kullanıcının verisine erişim (IDOR) engellenmiştir.
+- **Akıllı Randevu ve Çakışma Denetimi:** Randevular `Bekliyor` durumunda oluşturulur. Sistem; kliniğin tanımlı çalışma saatlerini, hekimin mesai saatlerini ve seçilen hizmetin süresini (`SureDakika`) dikkate alarak çalışma saati dışı veya mevcut randevularla çakışan talepleri engeller ve kullanıcıyı uyarır. Randevu oluşturulduğu andaki hizmet süresi ve ücreti kayıt altına alınır.
 - **Ortak Servis Katmanı:** MVC controller'ları, REST API uçları, MCP araçları ve site içi AI Asistanı aynı servis katmanı (`IRandevuServisi`, `IKlinikRaporServisi`) üzerinden çalışır; iş kuralları tek merkezde tutulur.
 
 ---
@@ -141,9 +141,11 @@ dotnet ef database update
 dotnet run
 ```
 
-İlk çalıştırmada `SeedData` sınıfı rolleri (`Admin`, `Veteriner`, `Uye`), örnek hizmetleri, veteriner hekimleri ve başlangıç hesaplarını otomatik oluşturur:
+İlk çalıştırmada `SeedData` sınıfı rolleri (`Admin`, `Veteriner`, `Uye`), örnek klinik hizmetlerini, varsayılan veteriner hekimi ve başlangıç hesaplarını otomatik oluşturur:
 - **Admin Hesabı:** `b231210071@sakarya.edu.tr` / Şifre: `sau`
-- **Veteriner & Üye Testi:** `SeedData` ile eklenen hekim hesaplarıyla giriş yapılabilir; ayrıca **Kayıt Ol** sayfasından yeni `Üye` (hayvan sahibi) hesabı oluşturulabilir.
+- **Veteriner Hesabı:** `veteriner@vetklinik.com` / Şifre: `sau` *(Admin ayrıca `/Veteriner/Ekle` veya `/Veteriner/Duzenle` üzerinden her yeni veteriner hekime özel giriş e-postası ve parolası tanımlayabilir.)*
+- **Üye Testi:** **Kayıt Ol** sayfasından yeni `Üye` (hayvan sahibi) hesabı oluşturulabilir.
+- **Klinik Çalışma Saatleri:** Varsayılan değerler `appsettings.json` (`KlinikAyarlari`) üzerinden okunur ve `Admin Paneli` üzerinden dinamik olarak güncellenebilir.
 
 ---
 
@@ -155,8 +157,9 @@ Tüm API uçları veritabanı entity'leri yerine **DTO** döndürür, LINQ filtr
 | :--- | :--- | :--- | :--- |
 | `GET` | `/api/veterinerler` | Herkese Açık | Veterinerleri listeler (`uzmanlik` ve `hizmetId` LINQ filtreli) |
 | `GET` | `/api/veterinerler/uygun?hizmetId=1&tarih=2026-12-15` | Herkese Açık | Belirtilen hizmet ve tarih için uygun hekimleri ve boş saat dilimlerini getirir |
-| `GET` | `/api/evcil-hayvanlar/{id}/asi-takvimi` | Giriş Yapmış (IDOR Korumalı) | Evcil hayvanın geçmiş ve yaklaşan aşı takvimini döner |
+| `GET` | `/api/raporlar/asi-takvimi/{hayvanId}` | Giriş Yapmış (IDOR Korumalı) | Evcil hayvanın geçmiş ve yaklaşan aşı takvimini döner |
 | `GET` | `/api/raporlar/hizmet-ciro` | `Admin` | Hizmet türüne göre randevu sayısı ve toplam ciro raporunu döner |
+| `GET` | `/api/randevular/{id}` | Giriş Yapmış (IDOR Korumalı) | Kullanıcının yetkili olduğu tek bir randevunun özet bilgisini döner |
 | `POST` | `/api/randevular` | Giriş Yapmış | Mesai ve çakışma kontrolleriyle `Bekliyor` durumunda randevu oluşturur |
 | `POST` | `/api/hesap/token` | Herkese Açık | MCP istemcileri için süreli `Bearer` token üretir |
 | `POST` | `/api/asistan/sohbet` | Herkese Açık (Kişisel veride giriş zorunlu) | Site içi AI Asistan sohbet ucu |
@@ -176,7 +179,8 @@ Accept: application/json
   {
     "veterinerId": 1,
     "adSoyad": "Dr. Ahmet Yılmaz",
-    "uzmanlikAlani": "Küçük Hayvan",
+    "uzmanlikAlani": "Genel Veterinerlik",
+    "mesaiAraligi": "09:00 - 17:00",
     "uygunSaatler": ["09:00", "09:30", "10:00", "10:30", "11:00"]
   }
 ]
@@ -207,7 +211,32 @@ Uygulama, `ModelContextProtocol.AspNetCore` paketi ile `/mcp` uç noktasında **
 { "hayvanAdi": "Pamuk" }
 
 // Örnek Yanıt
-"Pamuk için kayıtlı aşı takvimi: Kuduz Aşısı (Yapıldı: 10.05.2026, Sonraki Doz: 10.05.2027)."
+{
+  "basarili": true,
+  "asiTakvimi": {
+    "EvcilHayvanId": 1,
+    "EvcilHayvanAdi": "Pamuk",
+    "Tur": "Kedi",
+    "GecmisAsilar": [
+      {
+        "Id": 1,
+        "AsiAdi": "Kuduz Aşısı",
+        "YapildigiTarih": "2026-05-10",
+        "SonrakiDozTarihi": "2027-05-10",
+        "YaklasanMi": true
+      }
+    ],
+    "YaklasanAsilar": [
+      {
+        "Id": 1,
+        "AsiAdi": "Kuduz Aşısı",
+        "YapildigiTarih": "2026-05-10",
+        "SonrakiDozTarihi": "2027-05-10",
+        "YaklasanMi": true
+      }
+    ]
+  }
+}
 ```
 
 ### MCP Inspector Canlı Test Ekran Görüntüsü
