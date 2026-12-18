@@ -84,6 +84,19 @@ public class RandevuServisi : IRandevuServisi
             return new RandevuIslemSonucu(false, "Randevu bulunamadı.");
         }
 
+        if (randevu.EvcilHayvanId is null)
+        {
+            return new RandevuIslemSonucu(false, "Evcil hayvan kaydı silindiği için bu randevu tamamen kilitlidir ve üzerinde değişiklik yapılamaz.");
+        }
+
+        if ((randevu.Durum == RandevuDurumu.Reddedildi || randevu.Durum == RandevuDurumu.IptalEdildi)
+            && yeniDurum != randevu.Durum)
+        {
+            var mevcutDurumAd = randevu.Durum == RandevuDurumu.Reddedildi ? "Reddedildi" : "İptal Edildi";
+            return new RandevuIslemSonucu(false,
+                $"'{mevcutDurumAd}' durumundaki bir randevu tekrar aktif edilemez. Gerekirse yeni randevu oluşturulmalıdır.");
+        }
+
         randevu.Durum = yeniDurum;
         if (muayeneNotu is not null)
         {
@@ -145,8 +158,15 @@ public class RandevuServisi : IRandevuServisi
             return (false, $"{veteriner.AdSoyad} seçilen '{hizmet.Ad}' hizmetini vermemektedir.", null);
         }
 
-        // Klinik çalışma saatleri ve hekim mesai saatleri kontrolü (hizmet süresi dahil)
+        // Klinik çalışma günleri, çalışma saatleri ve hekim mesai saatleri kontrolü (hizmet süresi dahil)
         var klinik = _klinikAyarServisi.Getir();
+        if (!klinik.GunAcikMi(randevuTarihi.DayOfWeek))
+        {
+            return (false,
+                $"{klinik.KlinikAdi} {KlinikAyarlari.GunAdiGetir(randevuTarihi.DayOfWeek)} günleri kapalıdır (Çalışma günleri: {klinik.CalismaGunleri}).",
+                null);
+        }
+
         var yeniBaslangic = randevuTarihi;
         var yeniBitis = randevuTarihi.AddMinutes(hizmet.SureDakika);
 
@@ -178,6 +198,7 @@ public class RandevuServisi : IRandevuServisi
             .AsNoTracking()
             .Where(r => r.VeterinerId == veterinerId
                         && r.Durum != RandevuDurumu.Reddedildi
+                        && r.Durum != RandevuDurumu.IptalEdildi
                         && r.RandevuTarihi >= gunBaslangic
                         && r.RandevuTarihi < gunBitis
                         && (!haricRandevuId.HasValue || r.Id != haricRandevuId.Value))

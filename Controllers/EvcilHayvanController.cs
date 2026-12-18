@@ -29,6 +29,7 @@ public class EvcilHayvanController : Controller
     {
         var sorgu = _context.EvcilHayvanlar
             .Include(e => e.AsiKayitlari)
+            .Include(e => e.Randevular)
             .AsNoTracking()
             .AsQueryable();
 
@@ -182,7 +183,10 @@ public class EvcilHayvanController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Sil(int id)
     {
-        var hayvan = await _context.EvcilHayvanlar.FindAsync(id);
+        var hayvan = await _context.EvcilHayvanlar
+            .Include(e => e.Randevular)
+            .FirstOrDefaultAsync(e => e.Id == id);
+
         if (hayvan is null)
         {
             return NotFound();
@@ -193,12 +197,47 @@ public class EvcilHayvanController : Controller
             return Forbid();
         }
 
+        var silinenAd = $"{hayvan.Ad} ({hayvan.Tur})";
+        if (silinenAd.Length > 120)
+        {
+            silinenAd = silinenAd[..120];
+        }
+
+        int iptalEdilenSayisi = 0;
+        int korunanTamamlananSayisi = 0;
+
+        foreach (var randevu in hayvan.Randevular)
+        {
+            randevu.SilinenHayvanAdi = silinenAd;
+            randevu.EvcilHayvanId = null;
+
+            if (randevu.Durum == RandevuDurumu.Bekliyor || randevu.Durum == RandevuDurumu.Onaylandi)
+            {
+                randevu.Durum = RandevuDurumu.IptalEdildi;
+                iptalEdilenSayisi++;
+            }
+            else if (randevu.Durum == RandevuDurumu.Tamamlandi)
+            {
+                korunanTamamlananSayisi++;
+            }
+        }
+
         EskiFotografiSil(hayvan.FotografYolu);
 
         _context.EvcilHayvanlar.Remove(hayvan);
         await _context.SaveChangesAsync();
 
-        TempData["Basari"] = $"'{hayvan.Ad}' ve bağlı kayıtları silindi.";
+        var mesajParcalari = new List<string> { $"'{hayvan.Ad}' silindi." };
+        if (iptalEdilenSayisi > 0)
+        {
+            mesajParcalari.Add($"{iptalEdilenSayisi} bekleyen/onaylanmış randevusu iptal edildi.");
+        }
+        if (korunanTamamlananSayisi > 0)
+        {
+            mesajParcalari.Add($"{korunanTamamlananSayisi} tamamlanmış randevu klinik geçmişinde korundu.");
+        }
+
+        TempData["Basari"] = string.Join(" ", mesajParcalari);
         return RedirectToAction(nameof(Index));
     }
 

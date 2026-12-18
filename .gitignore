@@ -480,3 +480,7 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Yerel çalışma verileri ve yüklenen test dosyaları
+Data/klinik-ayarlari.json
+wwwroot/uploads/

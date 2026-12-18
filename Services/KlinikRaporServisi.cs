@@ -58,6 +58,15 @@ public class KlinikRaporServisi : IKlinikRaporServisi
             return new UygunHekimSorguSonucu(false, "Geçmiş bir tarih için uygunluk sorgulanamaz.", []);
         }
 
+        var klinik = _klinikAyarServisi.Getir();
+        if (!klinik.GunAcikMi(tarih.DayOfWeek))
+        {
+            return new UygunHekimSorguSonucu(
+                false,
+                $"{klinik.KlinikAdi} {KlinikAyarlari.GunAdiGetir(tarih.DayOfWeek)} günleri kapalıdır (Çalışma günleri: {klinik.CalismaGunleri}).",
+                []);
+        }
+
         var hizmet = await _context.Hizmetler
             .AsNoTracking()
             .FirstOrDefaultAsync(h => h.Id == hizmetId);
@@ -83,12 +92,12 @@ public class KlinikRaporServisi : IKlinikRaporServisi
             .AsNoTracking()
             .Where(r => veterinerIdler.Contains(r.VeterinerId)
                         && r.Durum != RandevuDurumu.Reddedildi
+                        && r.Durum != RandevuDurumu.IptalEdildi
                         && r.RandevuTarihi >= gunBaslangic
                         && r.RandevuTarihi < gunBitis)
             .ToListAsync();
 
         var suAn = DateTime.Now;
-        var klinik = _klinikAyarServisi.Getir();
         var sonucListesi = new List<UygunHekimDto>();
 
         foreach (var vet in veterinerler)
@@ -206,7 +215,7 @@ public class KlinikRaporServisi : IKlinikRaporServisi
         {
             h.Id,
             h.Ad,
-            ToplamRandevuSayisi = h.Randevular.Count(r => r.Durum != RandevuDurumu.Reddedildi),
+            ToplamRandevuSayisi = h.Randevular.Count(r => r.Durum != RandevuDurumu.Reddedildi && r.Durum != RandevuDurumu.IptalEdildi),
             TamamlananRandevuSayisi = h.Randevular.Count(r => r.Durum == RandevuDurumu.Tamamlandi),
             ToplamCiro = h.Randevular
                 .Where(r => r.Durum == RandevuDurumu.Onaylandi || r.Durum == RandevuDurumu.Tamamlandi)
@@ -238,7 +247,7 @@ public class KlinikRaporServisi : IKlinikRaporServisi
                 r.SureDakika,
                 r.Ucret,
                 r.Durum.ToString(),
-                r.EvcilHayvan!.Ad,
+                r.EvcilHayvan != null ? r.EvcilHayvan.Ad : (r.SilinenHayvanAdi ?? "Silinen Hasta"),
                 r.Veteriner!.AdSoyad,
                 r.Hizmet!.Ad
             ))
@@ -349,7 +358,9 @@ public class KlinikRaporServisi : IKlinikRaporServisi
         }
         else
         {
-            sorgu = sorgu.Where(r => r.EvcilHayvan!.SahipId == aktifKullaniciId);
+            sorgu = sorgu.Where(r => r.EvcilHayvan != null
+                                     && r.EvcilHayvan.SahipId == aktifKullaniciId
+                                     && r.Durum != RandevuDurumu.IptalEdildi);
         }
 
         return await sorgu
@@ -361,7 +372,7 @@ public class KlinikRaporServisi : IKlinikRaporServisi
                 r.SureDakika,
                 r.Ucret,
                 r.Durum.ToString(),
-                r.EvcilHayvan!.Ad,
+                r.EvcilHayvan != null ? r.EvcilHayvan.Ad : (r.SilinenHayvanAdi ?? "Silinen Hasta"),
                 r.Veteriner!.AdSoyad,
                 r.Hizmet!.Ad
             ))

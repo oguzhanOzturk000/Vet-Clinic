@@ -43,9 +43,18 @@
         </div>
         <div class="col-lg-4">
             <div class="vet-hero-glass p-4">
+                @{
+                    var suAn = DateTime.Now;
+                    var suAnSaat = TimeOnly.FromDateTime(suAn);
+                    var simdiAcikMi = Model.Klinik.GunAcikMi(suAn.DayOfWeek)
+                        && suAnSaat >= Model.Klinik.AcilisSaati
+                        && suAnSaat < Model.Klinik.KapanisSaati;
+                }
                 <div class="d-flex align-items-center justify-content-between mb-3">
                     <h5 class="fw-bold mb-0">🕒 @Model.Klinik.KlinikAdi</h5>
-                    <span class="badge bg-success rounded-pill px-2 py-1 small">Açık</span>
+                    <span class="badge @(simdiAcikMi ? "bg-success" : "bg-secondary") rounded-pill px-2 py-1 small">
+                        @(simdiAcikMi ? "Açık" : "Kapalı")
+                    </span>
                 </div>
                 <ul class="list-unstyled mb-0 small d-grid gap-2">
                     <li class="d-flex justify-content-between gap-2 pb-2 border-bottom border-white border-opacity-15">

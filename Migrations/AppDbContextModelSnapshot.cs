@@ -280,7 +280,7 @@ namespace Vet_Clinic.Migrations
                     b.Property<int>("Durum")
                         .HasColumnType("integer");
 
-                    b.Property<int>("EvcilHayvanId")
+                    b.Property<int?>("EvcilHayvanId")
                         .HasColumnType("integer");
 
                     b.Property<int>("HizmetId")
@@ -292,6 +292,10 @@ namespace Vet_Clinic.Migrations
 
                     b.Property<DateTime>("RandevuTarihi")
                         .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("SilinenHayvanAdi")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
 
                     b.Property<int>("SureDakika")
                         .HasColumnType("integer");
@@ -497,8 +501,7 @@ namespace Vet_Clinic.Migrations
                     b.HasOne("Vet_Clinic.Models.EvcilHayvan", "EvcilHayvan")
                         .WithMany("Randevular")
                         .HasForeignKey("EvcilHayvanId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("Vet_Clinic.Models.Hizmet", "Hizmet")
                         .WithMany("Randevular")

@@ -11,9 +11,14 @@
     var onayli = randevular.Count(r => r.Durum == RandevuDurumu.Onaylandi);
     var tamamlanan = randevular.Count(r => r.Durum == RandevuDurumu.Tamamlandi);
     var reddedilen = randevular.Count(r => r.Durum == RandevuDurumu.Reddedildi);
+    var iptalEdilen = randevular.Count(r => r.Durum == RandevuDurumu.IptalEdildi);
     var adminMi = User.IsInRole("Admin");
+    var veterinerMi = User.IsInRole("Veteriner") && !adminMi;
     var personelMi = adminMi || User.IsInRole("Veteriner");
     var aktifKullaniciId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    var takvimJson = ViewBag.VeterinerTakvimJson as string ?? "[]";
+    var yaklasanRandevuSayisi = ViewBag.YaklasanRandevuSayisi is int rSayi ? rSayi : 0;
+    var yaklasanAsiSayisi = ViewBag.YaklasanAsiSayisi is int aSayi ? aSayi : 0;
 }
 
 @* Üst Başlık *@
@@ -27,9 +32,12 @@
                 : "Evcil hayvanlarınız için aldığınız randevuları ve onay durumlarını buradan takip edebilirsiniz.")
         </p>
     </div>
-    <a asp-action="Ekle" class="btn btn-primary px-4 py-2 rounded-3 fw-semibold shadow-sm">
-        + Yeni Randevu Al
-    </a>
+    @if (!veterinerMi)
+    {
+        <a asp-action="Ekle" class="btn btn-primary px-4 py-2 rounded-3 fw-semibold shadow-sm">
+            + Yeni Randevu Al
+        </a>
+    }
 </div>
 
 @if (TempData["Basari"] is string basari)
@@ -47,6 +55,68 @@
     </div>
 }
 
+@if (veterinerMi)
+{
+    <div id="vetTakvimKart"
+         class="vet-surface-card mb-4"
+         data-events="@takvimJson"
+         data-today="@DateTime.Today.ToString("yyyy-MM-dd")">
+        <div class="vet-cal-header p-3 p-md-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                    <h5 class="fw-bold text-dark mb-0">🗓️ Aylık Program Takvimi</h5>
+                    <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1">
+                        @yaklasanRandevuSayisi yaklaşan randevu
+                    </span>
+                    <span class="badge bg-success-subtle text-success rounded-pill px-2 py-1">
+                        @yaklasanAsiSayisi yaklaşan aşı
+                    </span>
+                </div>
+                <small class="text-muted">Yalnızca size atanan yaklaşan randevular ve bu hastaların yaklaşan aşı dozları görüntülenir.</small>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <div class="btn-group btn-group-sm shadow-sm" role="group" aria-label="Ay değiştirme">
+                    <button type="button" id="vetCalPrev" class="btn btn-outline-secondary px-3" title="Önceki ay">◀</button>
+                    <button type="button" id="vetCalToday" class="btn btn-outline-primary px-3 fw-semibold">Bugün</button>
+                    <button type="button" id="vetCalNext" class="btn btn-outline-secondary px-3" title="Sonraki ay">▶</button>
+                </div>
+                <span id="vetCalMonthLabel" class="fw-bold text-dark px-2" style="min-width: 132px; text-align: center;"></span>
+            </div>
+        </div>
+
+        <div class="px-3 px-md-4 py-2 bg-white border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2 small">
+            <div class="d-flex flex-wrap align-items-center gap-3 text-muted">
+                <span><span class="vet-cal-legend-dot" style="background-color: #d97706;"></span>Bekliyor</span>
+                <span><span class="vet-cal-legend-dot" style="background-color: #2563eb;"></span>Onaylandı</span>
+                <span><span class="vet-cal-legend-dot" style="background-color: #0d9488;"></span>Yaklaşan Aşı</span>
+            </div>
+            <small class="text-muted">Detay görmek için bir güne, işlem yapmak için randevuya tıklayın.</small>
+        </div>
+
+        <div class="vet-cal-grid-wrap">
+            <div class="vet-cal-grid">
+                <div class="vet-cal-dow">Pzt</div>
+                <div class="vet-cal-dow">Sal</div>
+                <div class="vet-cal-dow">Çar</div>
+                <div class="vet-cal-dow">Per</div>
+                <div class="vet-cal-dow">Cum</div>
+                <div class="vet-cal-dow">Cmt</div>
+                <div class="vet-cal-dow">Paz</div>
+            </div>
+            <div id="vetCalDaysGrid" class="vet-cal-grid" style="border-top: none;"></div>
+        </div>
+
+        <div id="vetCalDayDetail" class="p-3 p-md-4 bg-light bg-opacity-75 border-top d-none">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 id="vetCalDayDetailTitle" class="fw-bold text-dark mb-0"></h6>
+                <button type="button" id="vetCalDayDetailClose" class="btn-close btn-sm" aria-label="Detayı kapat"></button>
+            </div>
+            <div id="vetCalDayDetailList" class="d-flex flex-column gap-2"></div>
+        </div>
+    </div>
+}
+
 @* Durum Sekmeleri ve Arama *@
 <div class="vet-toolbar d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
     <div class="d-flex flex-wrap gap-2" id="randevuStatusFilters">
@@ -55,6 +125,10 @@
         <button type="button" class="vet-filter-pill" data-status="Onaylandi">Onaylandı (@onayli)</button>
         <button type="button" class="vet-filter-pill" data-status="Tamamlandi">Tamamlandı (@tamamlanan)</button>
         <button type="button" class="vet-filter-pill" data-status="Reddedildi">Reddedildi (@reddedilen)</button>
+        @if (personelMi)
+        {
+            <button type="button" class="vet-filter-pill" data-status="IptalEdildi">İptal Edildi (@iptalEdilen)</button>
+        }
     </div>
     <div style="min-width: 240px;">
         <input type="search" id="randevuSearchInput" class="form-control form-control-sm vet-search-input"
@@ -69,8 +143,15 @@
         <div class="p-5 text-center text-muted">
             <div class="fs-2 mb-2">📅</div>
             <h5 class="fw-semibold text-dark">Henüz randevu kaydı bulunmuyor</h5>
-            <p class="mb-3">Hemen yeni bir randevu oluşturarak kliniğimizden yer ayırtabilirsiniz.</p>
-            <a asp-action="Ekle" class="btn btn-primary btn-sm px-4 rounded-3">İlk Randevuyu Al</a>
+            @if (veterinerMi)
+            {
+                <p class="mb-0">Size atanan yeni randevu talepleri oluşturulduğunda burada görüntülenecektir.</p>
+            }
+            else
+            {
+                <p class="mb-3">Hemen yeni bir randevu oluşturarak kliniğimizden yer ayırtabilirsiniz.</p>
+                <a asp-action="Ekle" class="btn btn-primary btn-sm px-4 rounded-3">İlk Randevuyu Al</a>
+            }
         </div>
     }
     else
@@ -90,17 +171,20 @@
                 <tbody id="randevuTableBody">
                     @foreach (var r in randevular)
                     {
-                        var hastaAdi = r.EvcilHayvan?.Ad ?? "Belirtilmedi";
+                        var hayvanSilindiMi = r.EvcilHayvanId is null;
+                        var hastaAdi = r.EvcilHayvan?.Ad
+                            ?? (!string.IsNullOrWhiteSpace(r.SilinenHayvanAdi) ? r.SilinenHayvanAdi : "Silinen Hasta");
                         var hekimAdi = r.Veteriner?.AdSoyad ?? "Belirtilmedi";
                         var hizmetAdi = r.Hizmet?.Ad ?? "Belirtilmedi";
 
                         var (rozetSinif, durumMetin) = r.Durum switch
                         {
-                            RandevuDurumu.Bekliyor   => ("vet-badge-warning", "Bekliyor"),
-                            RandevuDurumu.Onaylandi  => ("vet-badge-info", "Onaylandı"),
-                            RandevuDurumu.Tamamlandi => ("vet-badge-success", "Tamamlandı"),
-                            RandevuDurumu.Reddedildi => ("vet-badge-danger", "Reddedildi"),
-                            _                        => ("vet-badge-neutral", r.Durum.ToString())
+                            RandevuDurumu.Bekliyor    => ("vet-badge-warning", "Bekliyor"),
+                            RandevuDurumu.Onaylandi   => ("vet-badge-info", "Onaylandı"),
+                            RandevuDurumu.Tamamlandi  => ("vet-badge-success", "Tamamlandı"),
+                            RandevuDurumu.Reddedildi  => ("vet-badge-danger", "Reddedildi"),
+                            RandevuDurumu.IptalEdildi => ("vet-badge-neutral", "İptal Edildi"),
+                            _                         => ("vet-badge-neutral", r.Durum.ToString())
                         };
 
                         <tr class="vet-randevu-row"
@@ -119,7 +203,13 @@
                                 </div>
                             </td>
                             <td>
-                                <div class="fw-semibold text-dark">🐾 @hastaAdi</div>
+                                <div class="fw-semibold text-dark">
+                                    🐾 @hastaAdi
+                                    @if (hayvanSilindiMi)
+                                    {
+                                        <span class="badge bg-secondary-subtle text-secondary rounded-pill ms-1" style="font-size: 0.68rem;">Silinen Hasta</span>
+                                    }
+                                </div>
                                 @if (!string.IsNullOrWhiteSpace(r.MuayeneNotu))
                                 {
                                     <small class="text-muted d-block text-truncate" style="max-width: 200px;" title="@r.MuayeneNotu">
@@ -140,16 +230,29 @@
                             <td class="text-end text-nowrap">
                                 @if (personelMi)
                                 {
-                                    <button type="button"
-                                            class="btn btn-outline-success btn-sm rounded-3"
-                                            data-bs-toggle="modal"
-                                            data-bs-target="#durumModal_@r.Id">
-                                        Durum / Not
-                                    </button>
+                                    if (hayvanSilindiMi)
+                                    {
+                                        <span class="badge bg-light text-muted border rounded-pill px-2 py-1 me-1"
+                                              title="Evcil hayvan silindiği için randevu tamamen kilitlidir">
+                                            🔒 Kilitli
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <button type="button"
+                                                class="btn btn-outline-success btn-sm rounded-3"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#durumModal_@r.Id">
+                                            Durum / Not
+                                        </button>
+                                    }
                                 }
                                 @if (adminMi || (r.EvcilHayvan?.SahipId == aktifKullaniciId && r.Durum == RandevuDurumu.Bekliyor))
                                 {
-                                    <a asp-action="Duzenle" asp-route-id="@r.Id" class="btn btn-outline-primary btn-sm rounded-3">Düzenle</a>
+                                    @if (!hayvanSilindiMi)
+                                    {
+                                        <a asp-action="Duzenle" asp-route-id="@r.Id" class="btn btn-outline-primary btn-sm rounded-3">Düzenle</a>
+                                    }
                                     <form asp-action="Sil" asp-route-id="@r.Id" method="post" class="d-inline"
                                           onsubmit="return confirm('Bu kaydı silmek istediğinize emin misiniz?');">
                                         @Html.AntiForgeryToken()
@@ -171,8 +274,10 @@
 
 @if (personelMi && randevular.Any())
 {
-    @foreach (var r in randevular)
+    @foreach (var r in randevular.Where(x => x.EvcilHayvanId is not null))
     {
+        var kapaliDurumMu = r.Durum == RandevuDurumu.Reddedildi || r.Durum == RandevuDurumu.IptalEdildi;
+
         <div class="modal fade" id="durumModal_@r.Id" tabindex="-1" aria-labelledby="durumModalLabel_@r.Id" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content border-0 shadow-lg rounded-4">
@@ -190,12 +295,27 @@
                         <div class="modal-body">
                             <div class="mb-3">
                                 <label class="form-label vet-form-label" for="durumSecim_@r.Id">Randevu Durumu</label>
-                                <select id="durumSecim_@r.Id" name="yeniDurum" class="form-select vet-form-select">
-                                    <option value="@RandevuDurumu.Bekliyor" selected="@(r.Durum == RandevuDurumu.Bekliyor)">Bekliyor</option>
-                                    <option value="@RandevuDurumu.Onaylandi" selected="@(r.Durum == RandevuDurumu.Onaylandi)">Onaylandı</option>
-                                    <option value="@RandevuDurumu.Reddedildi" selected="@(r.Durum == RandevuDurumu.Reddedildi)">Reddedildi</option>
-                                    <option value="@RandevuDurumu.Tamamlandi" selected="@(r.Durum == RandevuDurumu.Tamamlandi)">Tamamlandı</option>
-                                </select>
+                                @if (kapaliDurumMu)
+                                {
+                                    <input type="hidden" name="yeniDurum" value="@r.Durum" />
+                                    <input type="text"
+                                           class="form-control vet-form-control"
+                                           value="@(r.Durum == RandevuDurumu.Reddedildi ? "Reddedildi" : "İptal Edildi")"
+                                           disabled />
+                                    <div class="vet-form-hint">
+                                        Reddedilen veya iptal edilen randevular tekrar aktif edilemez; gerekirse yeni randevu oluşturulmalıdır.
+                                    </div>
+                                }
+                                else
+                                {
+                                    <select id="durumSecim_@r.Id" name="yeniDurum" class="form-select vet-form-select">
+                                        <option value="@RandevuDurumu.Bekliyor" selected="@(r.Durum == RandevuDurumu.Bekliyor)">Bekliyor</option>
+                                        <option value="@RandevuDurumu.Onaylandi" selected="@(r.Durum == RandevuDurumu.Onaylandi)">Onaylandı</option>
+                                        <option value="@RandevuDurumu.Reddedildi" selected="@(r.Durum == RandevuDurumu.Reddedildi)">Reddedildi</option>
+                                        <option value="@RandevuDurumu.Tamamlandi" selected="@(r.Durum == RandevuDurumu.Tamamlandi)">Tamamlandı</option>
+                                        <option value="@RandevuDurumu.IptalEdildi" selected="@(r.Durum == RandevuDurumu.IptalEdildi)">İptal Edildi</option>
+                                    </select>
+                                }
                             </div>
 
                             <div class="mb-0">
@@ -256,6 +376,220 @@
             });
 
             searchInput?.addEventListener("input", filtrele);
+        })();
+
+        (() => {
+            const kart = document.getElementById("vetTakvimKart");
+            if (!kart) return;
+
+            const daysGrid = document.getElementById("vetCalDaysGrid");
+            const monthLabel = document.getElementById("vetCalMonthLabel");
+            const prevBtn = document.getElementById("vetCalPrev");
+            const nextBtn = document.getElementById("vetCalNext");
+            const todayBtn = document.getElementById("vetCalToday");
+            const detailBox = document.getElementById("vetCalDayDetail");
+            const detailTitle = document.getElementById("vetCalDayDetailTitle");
+            const detailList = document.getElementById("vetCalDayDetailList");
+            const detailClose = document.getElementById("vetCalDayDetailClose");
+
+            const aylar = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+            const todayKey = kart.dataset.today || new Date().toISOString().slice(0, 10);
+            const [tYil, tAy] = todayKey.split("-").map(Number);
+
+            let etkinlikler = [];
+            try {
+                etkinlikler = JSON.parse(kart.dataset.events || "[]");
+            } catch {
+                etkinlikler = [];
+            }
+
+            const gunHaritasi = new Map();
+            etkinlikler.forEach(ev => {
+                if (!ev.tarih) return;
+                if (!gunHaritasi.has(ev.tarih)) gunHaritasi.set(ev.tarih, []);
+                gunHaritasi.get(ev.tarih).push(ev);
+            });
+
+            let aktifYil = tYil;
+            let aktifAy = tAy - 1;
+            let seciliGun = null;
+
+            function pad2(n) {
+                return String(n).padStart(2, "0");
+            }
+
+            function modalAc(randevuId) {
+                const modalEl = document.getElementById(`durumModal_${randevuId}`);
+                if (modalEl && window.bootstrap) {
+                    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+                }
+            }
+
+            function gunDetayGoster(tarihKey) {
+                seciliGun = tarihKey;
+                const [y, m, d] = tarihKey.split("-").map(Number);
+                detailTitle.textContent = `📌 ${pad2(d)}.${pad2(m)}.${y} Programı`;
+                detailList.textContent = "";
+
+                const liste = gunHaritasi.get(tarihKey) || [];
+                if (!liste.length) {
+                    const bos = document.createElement("div");
+                    bos.className = "small text-muted";
+                    bos.textContent = "Bu gün için yaklaşan randevu veya aşı kaydı bulunmuyor.";
+                    detailList.appendChild(bos);
+                } else {
+                    liste.forEach(ev => {
+                        const satir = document.createElement("div");
+                        satir.className = "d-flex flex-wrap justify-content-between align-items-center gap-2 p-2 px-3 bg-white rounded-3 border";
+
+                        const sol = document.createElement("div");
+                        const rozet = document.createElement("span");
+                        if (ev.tip === "asi") {
+                            rozet.className = "badge bg-success-subtle text-success me-2";
+                            rozet.textContent = "💉 Aşı Dozu";
+                        } else if (ev.durum === "Onaylandi") {
+                            rozet.className = "badge bg-primary-subtle text-primary me-2";
+                            rozet.textContent = `🕒 ${ev.saat} · Onaylandı`;
+                        } else {
+                            rozet.className = "badge bg-warning-subtle text-warning-emphasis me-2";
+                            rozet.textContent = `🕒 ${ev.saat} · Bekliyor`;
+                        }
+
+                        const metin = document.createElement("span");
+                        metin.className = "small fw-semibold text-dark";
+                        metin.textContent = ev.tip === "asi"
+                            ? `${ev.altBaslik} — ${ev.baslik}`
+                            : `${ev.baslik} — ${ev.altBaslik}`;
+
+                        sol.appendChild(rozet);
+                        sol.appendChild(metin);
+                        satir.appendChild(sol);
+
+                        if (ev.tip === "randevu") {
+                            const btn = document.createElement("button");
+                            btn.type = "button";
+                            btn.className = "btn btn-outline-success btn-sm rounded-3";
+                            btn.textContent = "Durum / Not";
+                            btn.addEventListener("click", () => modalAc(ev.id));
+                            satir.appendChild(btn);
+                        } else if (ev.hayvanId) {
+                            const link = document.createElement("a");
+                            link.href = `/EvcilHayvan/Detay/${ev.hayvanId}`;
+                            link.className = "btn btn-outline-primary btn-sm rounded-3";
+                            link.textContent = "Hasta Kartı →";
+                            satir.appendChild(link);
+                        }
+
+                        detailList.appendChild(satir);
+                    });
+                }
+
+                detailBox.classList.remove("d-none");
+                takvimiCiz();
+            }
+
+            function takvimiCiz() {
+                monthLabel.textContent = `${aylar[aktifAy]} ${aktifYil}`;
+                daysGrid.textContent = "";
+
+                const ayIlkGun = new Date(aktifYil, aktifAy, 1);
+                const baslangicOfset = (ayIlkGun.getDay() + 6) % 7; // Pazartesi = 0
+                const aydakiGunSayisi = new Date(aktifYil, aktifAy + 1, 0).getDate();
+                const oncekiAyGunSayisi = new Date(aktifYil, aktifAy, 0).getDate();
+                const toplamHucre = Math.ceil((baslangicOfset + aydakiGunSayisi) / 7) * 7;
+
+                for (let i = 0; i < toplamHucre; i++) {
+                    const hucre = document.createElement("div");
+                    hucre.className = "vet-cal-cell";
+
+                    const gunNo = i - baslangicOfset + 1;
+                    if (gunNo < 1 || gunNo > aydakiGunSayisi) {
+                        hucre.classList.add("vet-cal-outside");
+                        const num = document.createElement("span");
+                        num.className = "vet-cal-daynum";
+                        num.textContent = gunNo < 1 ? String(oncekiAyGunSayisi + gunNo) : String(gunNo - aydakiGunSayisi);
+                        hucre.appendChild(num);
+                        daysGrid.appendChild(hucre);
+                        continue;
+                    }
+
+                    const tarihKey = `${aktifYil}-${pad2(aktifAy + 1)}-${pad2(gunNo)}`;
+                    if (tarihKey === todayKey) hucre.classList.add("vet-cal-today");
+                    if (tarihKey === seciliGun) hucre.classList.add("vet-cal-selected");
+
+                    const ust = document.createElement("div");
+                    ust.className = "d-flex justify-content-between align-items-center";
+                    const num = document.createElement("span");
+                    num.className = "vet-cal-daynum";
+                    num.textContent = String(gunNo);
+                    ust.appendChild(num);
+                    hucre.appendChild(ust);
+
+                    const gunEtkinlikleri = gunHaritasi.get(tarihKey) || [];
+                    gunEtkinlikleri.slice(0, 3).forEach(ev => {
+                        const chip = document.createElement("button");
+                        chip.type = "button";
+                        chip.className = "vet-cal-event " + (
+                            ev.tip === "asi"
+                                ? "vet-cal-ev-asi"
+                                : ev.durum === "Onaylandi"
+                                    ? "vet-cal-ev-onaylandi"
+                                    : "vet-cal-ev-bekliyor"
+                        );
+                        chip.textContent = ev.tip === "asi"
+                            ? `💉 ${ev.altBaslik}: ${ev.baslik}`
+                            : `${ev.saat} ${ev.baslik}`;
+                        chip.title = ev.tip === "asi"
+                            ? `Yaklaşan Aşı: ${ev.altBaslik} — ${ev.baslik}`
+                            : `Randevu (${ev.durum}): ${ev.saat} ${ev.baslik} — ${ev.altBaslik}`;
+                        chip.addEventListener("click", (e) => {
+                            e.stopPropagation();
+                            if (ev.tip === "randevu") {
+                                modalAc(ev.id);
+                            } else {
+                                gunDetayGoster(tarihKey);
+                            }
+                        });
+                        hucre.appendChild(chip);
+                    });
+
+                    if (gunEtkinlikleri.length > 3) {
+                        const fazla = document.createElement("div");
+                        fazla.className = "vet-cal-more";
+                        fazla.textContent = `+${gunEtkinlikleri.length - 3} daha`;
+                        hucre.appendChild(fazla);
+                    }
+
+                    hucre.addEventListener("click", () => gunDetayGoster(tarihKey));
+                    daysGrid.appendChild(hucre);
+                }
+            }
+
+            prevBtn?.addEventListener("click", () => {
+                aktifAy--;
+                if (aktifAy < 0) { aktifAy = 11; aktifYil--; }
+                takvimiCiz();
+            });
+
+            nextBtn?.addEventListener("click", () => {
+                aktifAy++;
+                if (aktifAy > 11) { aktifAy = 0; aktifYil++; }
+                takvimiCiz();
+            });
+
+            todayBtn?.addEventListener("click", () => {
+                aktifYil = tYil;
+                aktifAy = tAy - 1;
+                gunDetayGoster(todayKey);
+            });
+
+            detailClose?.addEventListener("click", () => {
+                seciliGun = null;
+                detailBox.classList.add("d-none");
+                takvimiCiz();
+            });
+
+            takvimiCiz();
         })();
     </script>
 }

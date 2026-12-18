@@ -211,10 +211,33 @@
                         <input id="klinikAdiInput" name="klinikAdi" class="form-control form-control-sm"
                                value="@Model.KlinikAyarlari.KlinikAdi" maxlength="120" required />
                     </div>
-                    <div class="mb-2">
-                        <label class="form-label small fw-semibold mb-1" for="calismaGunleriInput">Çalışma Günleri</label>
-                        <input id="calismaGunleriInput" name="calismaGunleri" class="form-control form-control-sm"
-                               value="@Model.KlinikAyarlari.CalismaGunleri" maxlength="100" required />
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold mb-1 d-block">Çalışma Günleri</label>
+                        <div class="d-flex flex-wrap gap-1">
+                            @foreach (var gun in KlinikAyarlari.HaftaSirasi)
+                            {
+                                var gunSecili = Model.KlinikAyarlari.GunAcikMi(gun);
+                                var gunId = $"gun_{(int)gun}";
+                                <div>
+                                    <input type="checkbox"
+                                           class="btn-check"
+                                           name="acikGunler"
+                                           id="@gunId"
+                                           value="@((int)gun)"
+                                           checked="@gunSecili"
+                                           autocomplete="off" />
+                                    <label class="btn btn-outline-primary btn-sm rounded-pill px-2 py-1"
+                                           style="font-size: 0.76rem;"
+                                           for="@gunId"
+                                           title="@KlinikAyarlari.GunAdiGetir(gun)">
+                                        @KlinikAyarlari.GunKisaAdiGetir(gun)
+                                    </label>
+                                </div>
+                            }
+                        </div>
+                        <small class="text-muted d-block mt-1" style="font-size: 0.73rem;">
+                            Seçili: @Model.KlinikAyarlari.CalismaGunleri
+                        </small>
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-6">

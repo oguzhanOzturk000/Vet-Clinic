@@ -261,10 +261,36 @@ public class VeterinerController : Controller
             return RedirectToAction(nameof(Index));
         }
 
+        var bagliKullaniciId = veteriner.KullaniciId;
+        var veterinerAdi = veteriner.AdSoyad;
+
         _context.Veterinerler.Remove(veteriner);
         await _context.SaveChangesAsync();
 
-        TempData["Basari"] = $"Vet. Hek. '{veteriner.AdSoyad}' silindi.";
+        bool hesapSilindi = false;
+        if (!string.IsNullOrWhiteSpace(bagliKullaniciId))
+        {
+            var bagliKullanici = await _userManager.FindByIdAsync(bagliKullaniciId);
+            if (bagliKullanici is not null && !await _userManager.IsInRoleAsync(bagliKullanici, "Admin"))
+            {
+                var baskaHayvaniVarMi = await _context.EvcilHayvanlar
+                    .AnyAsync(e => e.SahipId == bagliKullaniciId);
+
+                if (baskaHayvaniVarMi)
+                {
+                    await _userManager.RemoveFromRoleAsync(bagliKullanici, "Veteriner");
+                }
+                else
+                {
+                    var silmeSonuc = await _userManager.DeleteAsync(bagliKullanici);
+                    hesapSilindi = silmeSonuc.Succeeded;
+                }
+            }
+        }
+
+        TempData["Basari"] = hesapSilindi
+            ? $"Vet. Hek. '{veterinerAdi}' ve bağlı giriş hesabı silindi."
+            : $"Vet. Hek. '{veterinerAdi}' silindi.";
         return RedirectToAction(nameof(Index));
     }
 

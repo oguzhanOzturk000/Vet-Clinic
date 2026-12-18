@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -44,12 +45,72 @@ public class RandevuController : Controller
         }
         else
         {
-            sorgu = sorgu.Where(r => r.EvcilHayvan!.SahipId == AktifKullaniciId);
+            sorgu = sorgu.Where(r => r.EvcilHayvan != null
+                                     && r.EvcilHayvan.SahipId == AktifKullaniciId
+                                     && r.Durum != RandevuDurumu.IptalEdildi);
         }
 
         var randevular = await sorgu
             .OrderByDescending(r => r.RandevuTarihi)
             .ToListAsync();
+
+        // Veteriner rolü için 1 aylık takvim verisi (yalnızca kendi yaklaşan randevuları ve bu hastaların yaklaşan aşıları)
+        if (User.IsInRole("Veteriner") && !User.IsInRole("Admin"))
+        {
+            var bugunTarih = DateTime.Today;
+            var bugunDateOnly = DateOnly.FromDateTime(bugunTarih);
+
+            var kendiHayvanIdleri = randevular
+                .Where(r => r.EvcilHayvanId.HasValue
+                            && r.Durum != RandevuDurumu.Reddedildi
+                            && r.Durum != RandevuDurumu.IptalEdildi)
+                .Select(r => r.EvcilHayvanId!.Value)
+                .Distinct()
+                .ToList();
+
+            var yaklasanAsilar = kendiHayvanIdleri.Count > 0
+                ? await _context.AsiKayitlari
+                    .AsNoTracking()
+                    .Where(a => a.SonrakiDozTarihi.HasValue
+                                && a.SonrakiDozTarihi.Value >= bugunDateOnly
+                                && kendiHayvanIdleri.Contains(a.EvcilHayvanId))
+                    .OrderBy(a => a.SonrakiDozTarihi)
+                    .Select(a => new
+                    {
+                        id = a.Id,
+                        tip = "asi",
+                        tarih = a.SonrakiDozTarihi!.Value.ToString("yyyy-MM-dd"),
+                        saat = "",
+                        baslik = a.AsiAdi,
+                        altBaslik = a.EvcilHayvan!.Ad,
+                        durum = "Asi",
+                        hayvanId = a.EvcilHayvanId
+                    })
+                    .ToListAsync()
+                : [];
+
+            var yaklasanRandevular = randevular
+                .Where(r => r.RandevuTarihi.Date >= bugunTarih
+                            && (r.Durum == RandevuDurumu.Bekliyor || r.Durum == RandevuDurumu.Onaylandi))
+                .OrderBy(r => r.RandevuTarihi)
+                .Select(r => new
+                {
+                    id = r.Id,
+                    tip = "randevu",
+                    tarih = r.RandevuTarihi.ToString("yyyy-MM-dd"),
+                    saat = r.RandevuTarihi.ToString("HH:mm"),
+                    baslik = r.EvcilHayvan?.Ad ?? r.SilinenHayvanAdi ?? "Hasta",
+                    altBaslik = r.Hizmet?.Ad ?? "Hizmet",
+                    durum = r.Durum.ToString(),
+                    hayvanId = r.EvcilHayvanId ?? 0
+                })
+                .ToList();
+
+            var tumEtkinlikler = yaklasanRandevular.Cast<object>().Concat(yaklasanAsilar).ToList();
+            ViewBag.VeterinerTakvimJson = JsonSerializer.Serialize(tumEtkinlikler);
+            ViewBag.YaklasanRandevuSayisi = yaklasanRandevular.Count;
+            ViewBag.YaklasanAsiSayisi = yaklasanAsilar.Count;
+        }
 
         return View(randevular);
     }
@@ -113,6 +174,12 @@ public class RandevuController : Controller
             return Forbid();
         }
 
+        if (randevu.EvcilHayvanId is null)
+        {
+            TempData["Hata"] = "Evcil hayvanı silinmiş bir randevu düzenlenemez.";
+            return RedirectToAction(nameof(Index));
+        }
+
         var vm = new RandevuFormVM
         {
             Id = randevu.Id,
@@ -142,6 +209,12 @@ public class RandevuController : Controller
         if (!User.IsInRole("Admin") && (randevu.EvcilHayvan?.SahipId != AktifKullaniciId || randevu.Durum != RandevuDurumu.Bekliyor))
         {
             return Forbid();
+        }
+
+        if (randevu.EvcilHayvanId is null)
+        {
+            TempData["Hata"] = "Evcil hayvanı silinmiş bir randevu düzenlenemez.";
+            return RedirectToAction(nameof(Index));
         }
 
         if (!ModelState.IsValid)

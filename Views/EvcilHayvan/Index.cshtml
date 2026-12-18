@@ -1,5 +1,6 @@
 @model IEnumerable<Vet_Clinic.Models.EvcilHayvan>
 @using System.Security.Claims
+@using Vet_Clinic.Models
 @{
     ViewData["Title"] = "Evcil Hayvanlar";
     var adminMi = User.IsInRole("Admin");
@@ -201,10 +202,12 @@ else
                             @if (adminMi || h.SahipId == aktifKullaniciId)
                             {
                                 <a asp-action="Duzenle" asp-route-id="@h.Id" class="btn btn-outline-primary btn-sm rounded-3">Düzenle</a>
-                                <form asp-action="Sil" asp-route-id="@h.Id" method="post" class="d-inline"
-                                      onsubmit="return confirm('Bu kaydı silmek istediğinize emin misiniz?');">
-                                    <button type="submit" class="btn btn-outline-danger btn-sm rounded-3">Sil</button>
-                                </form>
+                                <button type="button"
+                                        class="btn btn-outline-danger btn-sm rounded-3"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#silModal_@h.Id">
+                                    Sil
+                                </button>
                             }
                         </div>
                     </div>
@@ -216,6 +219,72 @@ else
     <div id="petEmptyState" class="vet-surface-card p-5 text-center text-muted d-none mt-3">
         Seçilen filtreye uygun evcil hayvan bulunamadı.
     </div>
+
+    @foreach (var h in hayvanlar.Where(x => adminMi || x.SahipId == aktifKullaniciId))
+    {
+        var bekleyenSayisi = h.Randevular.Count(r => r.Durum == RandevuDurumu.Bekliyor);
+        var onayliSayisi = h.Randevular.Count(r => r.Durum == RandevuDurumu.Onaylandi);
+        var tamamlananSayisi = h.Randevular.Count(r => r.Durum == RandevuDurumu.Tamamlandi);
+        var aktifRandevuVar = bekleyenSayisi > 0 || onayliSayisi > 0;
+
+        <div class="modal fade" id="silModal_@h.Id" tabindex="-1" aria-labelledby="silModalLabel_@h.Id" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 shadow-lg rounded-4">
+                    <form asp-action="Sil" asp-route-id="@h.Id" method="post">
+                        @Html.AntiForgeryToken()
+                        <div class="modal-header border-bottom">
+                            <div>
+                                <h5 class="modal-title fw-bold text-danger mb-0" id="silModalLabel_@h.Id">Evcil Hayvanı Sil</h5>
+                                <small class="text-muted">@h.Ad (@h.Tur)</small>
+                            </div>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                        </div>
+                        <div class="modal-body">
+                            @if (aktifRandevuVar)
+                            {
+                                <div class="alert alert-warning rounded-3 small mb-3" role="alert">
+                                    <div class="fw-bold mb-1">⚠️ Aktif randevu uyarısı</div>
+                                    <div>
+                                        <strong>@h.Ad</strong> için sistemde
+                                        @if (bekleyenSayisi > 0 && onayliSayisi > 0)
+                                        {
+                                            <span><strong>@bekleyenSayisi bekleyen</strong> ve <strong>@onayliSayisi onaylanmış</strong></span>
+                                        }
+                                        else if (bekleyenSayisi > 0)
+                                        {
+                                            <span><strong>@bekleyenSayisi bekleyen</strong></span>
+                                        }
+                                        else
+                                        {
+                                            <span><strong>@onayliSayisi onaylanmış</strong></span>
+                                        }
+                                        randevu bulunmaktadır. Hayvanı silerseniz bu randevular da <strong>iptal edilecektir</strong>.
+                                    </div>
+                                </div>
+                            }
+
+                            @if (tamamlananSayisi > 0)
+                            {
+                                <div class="alert alert-light border rounded-3 small text-muted mb-3">
+                                    ℹ️ Daha önce tamamlanmış <strong>@tamamlananSayisi randevu</strong> kaydı klinik geçmişinde korunacaktır.
+                                </div>
+                            }
+
+                            <p class="mb-0 text-dark">
+                                <strong>@h.Ad</strong> kaydını ve aşı geçmişini silmek istediğinize emin misiniz?
+                            </p>
+                        </div>
+                        <div class="modal-footer border-top">
+                            <button type="button" class="btn btn-outline-secondary rounded-3 px-3" data-bs-dismiss="modal">Vazgeç</button>
+                            <button type="submit" class="btn btn-danger rounded-3 px-4 fw-semibold">
+                                @(aktifRandevuVar ? "Evet, Sil ve Randevuları İptal Et" : "Evet, Sil")
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
 }
 
 @section Scripts {

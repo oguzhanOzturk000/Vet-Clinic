@@ -43,8 +43,8 @@ public class AdminController : Controller
             {
                 r.Id,
                 r.RandevuTarihi,
-                EvcilHayvanAdi = r.EvcilHayvan!.Ad,
-                SahipId = r.EvcilHayvan!.SahipId,
+                EvcilHayvanAdi = r.EvcilHayvan != null ? r.EvcilHayvan.Ad : (r.SilinenHayvanAdi ?? "Silinen Hasta"),
+                SahipId = r.EvcilHayvan != null ? r.EvcilHayvan.SahipId : null,
                 VeterinerAdi = r.Veteriner!.AdSoyad,
                 HizmetAdi = r.Hizmet!.Ad,
                 r.Ucret
@@ -128,6 +128,12 @@ public class AdminController : Controller
             return RedirectToAction(nameof(Index));
         }
 
+        if (randevu.Durum != RandevuDurumu.Bekliyor || randevu.EvcilHayvanId is null)
+        {
+            TempData["Hata"] = "Bu randevu artık onay bekleyen durumda değil (iptal edilmiş veya güncellenmiş olabilir).";
+            return RedirectToAction(nameof(Index));
+        }
+
         randevu.Durum = yeniDurum;
         await _context.SaveChangesAsync();
 
@@ -142,13 +148,24 @@ public class AdminController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> KlinikAyarGuncelle(
         string klinikAdi,
-        string calismaGunleri,
+        List<DayOfWeek>? acikGunler,
         TimeOnly acilisSaati,
         TimeOnly kapanisSaati)
     {
-        if (string.IsNullOrWhiteSpace(klinikAdi) || string.IsNullOrWhiteSpace(calismaGunleri))
+        if (string.IsNullOrWhiteSpace(klinikAdi))
         {
-            TempData["Hata"] = "Klinik adı ve çalışma günleri boş bırakılamaz.";
+            TempData["Hata"] = "Klinik adı boş bırakılamaz.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        var gecerliGunler = acikGunler?
+            .Where(g => Enum.IsDefined(typeof(DayOfWeek), g))
+            .Distinct()
+            .ToList() ?? [];
+
+        if (gecerliGunler.Count == 0)
+        {
+            TempData["Hata"] = "En az bir çalışma günü seçmelisiniz.";
             return RedirectToAction(nameof(Index));
         }
 
@@ -158,15 +175,17 @@ public class AdminController : Controller
             return RedirectToAction(nameof(Index));
         }
 
-        await _klinikAyarServisi.GuncelleAsync(new KlinikAyarlari
+        var yeniAyarlar = new KlinikAyarlari
         {
             KlinikAdi = klinikAdi.Trim(),
-            CalismaGunleri = calismaGunleri.Trim(),
+            AcikGunler = KlinikAyarlari.HaftaSirasi.Where(gecerliGunler.Contains).ToList(),
             AcilisSaati = acilisSaati,
             KapanisSaati = kapanisSaati
-        });
+        };
 
-        TempData["Basari"] = $"Klinik çalışma saatleri güncellendi ({acilisSaati:HH:mm} - {kapanisSaati:HH:mm}).";
+        await _klinikAyarServisi.GuncelleAsync(yeniAyarlar);
+
+        TempData["Basari"] = $"Klinik çalışma saatleri güncellendi ({yeniAyarlar.CalismaGunleri} · {acilisSaati:HH:mm} - {kapanisSaati:HH:mm}).";
         return RedirectToAction(nameof(Index));
     }
 }

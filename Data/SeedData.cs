@@ -13,6 +13,9 @@ public static class SeedData
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<UygulamaKullanicisi>>();
         var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
+        // 0. Bekleyen EF Core migration'ları otomatik uygula
+        await context.Database.MigrateAsync();
+
         // 1. Roller yoksa oluştur
         string[] roller = ["Admin", "Veteriner", "Uye"];
         foreach (var rol in roller)

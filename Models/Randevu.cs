@@ -18,8 +18,12 @@ public class Randevu
     public string? MuayeneNotu { get; set; }
 
     // Foreign Keys & Navigation Properties
-    public int EvcilHayvanId { get; set; }
+    public int? EvcilHayvanId { get; set; }
     public EvcilHayvan? EvcilHayvan { get; set; }
+
+    // Evcil hayvan silinse bile tamamlanan/iptal edilen kayıtlarda hasta bilgisini korur
+    [StringLength(120)]
+    public string? SilinenHayvanAdi { get; set; }
 
     public int VeterinerId { get; set; }
     public Veteriner? Veteriner { get; set; }

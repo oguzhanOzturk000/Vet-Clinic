@@ -99,6 +99,7 @@ erDiagram
         decimal Ucret
         enum Durum
         string MuayeneNotu
+        string SilinenHayvanAdi
         int EvcilHayvanId FK
         int VeterinerId FK
         int HizmetId FK
@@ -110,7 +111,7 @@ erDiagram
 - **UygulamaKullanicisi – Veteriner (`1:1`):** Hekim rolündeki kullanıcılar kendi veteriner profilleriyle eşleşerek yalnızca kendi randevularını yönetir.
 - **Veteriner – Hizmet (`N:M`):** Bir veteriner hekim birden fazla hizmet verebilir, bir hizmet birden fazla hekim tarafından sunulabilir (`VeterinerHizmet` ara tablosu).
 - **EvcilHayvan – AsiKaydi (`1:N`):** Her evcil hayvanın geçmiş ve planlanmış sonraki doz aşı kayıtları takip edilir.
-- **Randevu:** `EvcilHayvan`, `Veteriner` ve `Hizmet` tablolarını birleştirir; randevu anındaki `SureDakika`, `Ucret`, onay `Durum`u (`Bekliyor`, `Onaylandi`, `Reddedildi`, `Tamamlandi`) ve `MuayeneNotu` alanlarını saklar.
+- **Randevu:** `EvcilHayvan`, `Veteriner` ve `Hizmet` tablolarını birleştirir; randevu anındaki `SureDakika`, `Ucret`, onay `Durum`u (`Bekliyor`, `Onaylandi`, `Reddedildi`, `Tamamlandi`, `IptalEdildi`), `MuayeneNotu` ve hayvan silindiğinde kayıt bütünlüğünü koruyan `SilinenHayvanAdi` alanlarını saklar (`EvcilHayvanId` silme davranışı `SetNull`).
 
 ---
 
@@ -145,7 +146,7 @@ dotnet run
 - **Admin Hesabı:** `b231210071@sakarya.edu.tr` / Şifre: `sau`
 - **Veteriner Hesabı:** `veteriner@vetklinik.com` / Şifre: `sau` *(Admin ayrıca `/Veteriner/Ekle` veya `/Veteriner/Duzenle` üzerinden her yeni veteriner hekime özel giriş e-postası ve parolası tanımlayabilir.)*
 - **Üye Testi:** **Kayıt Ol** sayfasından yeni `Üye` (hayvan sahibi) hesabı oluşturulabilir.
-- **Klinik Çalışma Saatleri:** Varsayılan değerler `appsettings.json` (`KlinikAyarlari`) üzerinden okunur ve `Admin Paneli` üzerinden dinamik olarak güncellenebilir.
+- **Klinik Çalışma Günleri ve Saatleri:** Varsayılan değerler `appsettings.json` (`KlinikAyarlari`) üzerinden okunur ve `Admin Paneli` üzerinden gün bazlı olarak dinamik güncellenebilir; kapalı günlerde randevu alınamaz ve uygun saat listelenmez.
 
 ---
 

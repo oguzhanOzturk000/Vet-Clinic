@@ -47,12 +47,13 @@ public class AppDbContext : IdentityDbContext<UygulamaKullanicisi>
             .HasForeignKey(r => r.HizmetId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // Evcil hayvan silinirse ona bağlı aşı ve randevular da silinsin (Cascade)
+        // Evcil hayvan silinirse tamamlanan/iptal edilen randevular korunur (SetNull),
+        // aşı kayıtları hayvanla birlikte silinir (Cascade)
         modelBuilder.Entity<Randevu>()
             .HasOne(r => r.EvcilHayvan)
             .WithMany(e => e.Randevular)
             .HasForeignKey(r => r.EvcilHayvanId)
-            .OnDelete(DeleteBehavior.Cascade);
+            .OnDelete(DeleteBehavior.SetNull);
 
         modelBuilder.Entity<AsiKaydi>()
             .HasOne(a => a.EvcilHayvan)

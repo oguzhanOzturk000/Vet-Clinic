@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Vet_Clinic.Data;
 using Vet_Clinic.DTOs;
+using Vet_Clinic.Models;
 using Vet_Clinic.Services;
 
 namespace Vet_Clinic.Controllers.Api;
@@ -49,7 +50,7 @@ public class RandevuApiController : ControllerBase
 
         bool erisimVarMi = User.IsInRole("Admin")
             || (User.IsInRole("Veteriner") && randevu.Veteriner?.KullaniciId == AktifKullaniciId)
-            || randevu.EvcilHayvan?.SahipId == AktifKullaniciId;
+            || (randevu.EvcilHayvan != null && randevu.EvcilHayvan.SahipId == AktifKullaniciId && randevu.Durum != RandevuDurumu.IptalEdildi);
 
         if (!erisimVarMi)
         {
